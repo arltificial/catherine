@@ -17,10 +17,13 @@ laws themselves are independent. Three cycles. Meter: `just ci`,
 
 ## 2. Extensiveness and monotonicity are executable
 
-- [ ] 2.1 RED: closure whose image of a subobject row lands outside the
-      subobject fails with one finding naming the row; closure that maps
-      a ≤ b to an unordered pair fails monotonicity naming the pair; a
-      lawful closure exits 0.
+- [ ] 2.1 RED: a fixture with a **non-closed** row whose closure loses a
+      predicated property fails extensiveness naming the row and the
+      lost predicate; a closure that maps a ≤ b to an unordered pair
+      fails monotonicity naming the pair; a lawful closure exits 0; and
+      a closure that merely keeps an already-closed set closed but is
+      not extensive is still caught (the guard against the weaker
+      preservation reading).
 - [ ] 2.2 GREEN: both verdicts in the checks lane; witnesses per
       Decision 3.
 - [ ] 2.3 Refactor: one closure-verdict function reused by the
@@ -29,9 +32,12 @@ laws themselves are independent. Three cycles. Meter: `just ci`,
 ## 3. Galois connection is declarable
 
 - [ ] 3.1 RED: declared `f ⊣ g` with one implication violated over the
-      instance; each implication reports its own witness; with
-      `add-identity-arrows` landed, the induced triangle laws are stated
-      as equations and execute.
+      instance; each implication reports its own witness. **Conditional
+      sub-task:** the triangle-law half requires `add-identity-arrows`
+      to have landed; if it has not, skip 3.1b and leave the change
+      merged with the Galois obligations only.
+- [ ] 3.1b RED (only when `add-identity-arrows` is landed): the induced
+      triangle laws are stated as equations and execute.
 - [ ] 3.2 GREEN: connection declaration + two obligations.
 - [ ] 3.3 Docs: `docs/USING.md` recipe "normalize without losing
       information" and a note renaming the corpus's law set from

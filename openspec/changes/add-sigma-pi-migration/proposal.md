@@ -1,58 +1,74 @@
-# Change: Σ and Π migration — the two adjoints `migrate` never had
+# Change: Σ and Π migration — the two pushforwards `migrate` never had
 
-> Beads: `catherine-7c5`
+> Beads: `catherine-7c5` (direction plumbing + Σ), `catherine-y95` (Π),
+> `catherine-aci` (composition law)
 >
-> Grounding: `charly/eco-views` (19-document fleet model). The corpus
+> Grounding: `charly/eco-views` (21-document fleet model). The corpus
 > uses `migrate` for Δ (reindex) and is loud about lost rows; the two
-> sibling migrations that answer the questions the fleet actually asks
-> are absent, so they are answered by shell loops and by hand-written
-> coverage declarations instead.
+> sibling migrations answer questions the fleet asks constantly and are
+> answered today by shell loops and hand-written coverage declarations.
 
 ## Why
 
 `schema_map` + `migrate` implement one of the three functorial data
 migrations: **Δ**, pulling data back along a schema map, with lost rows
-and lost cells enumerated as findings. Two questions the ecosystem asks
-routinely have no executable form:
+and lost cells enumerated as findings. The other two directions have
+different failure modes, and both are real in the fleet:
 
-- **The federated view (Σ).** "Which repos have a config older than
-  their pin?", "every ticket across the fleet that touches `ah`" — a
-  union over the fleet's per-repo instances. Today these are shell
-  loops over `bd`/`git`, outside any checked surface.
-- **The universal claim (Π).** "every ticket has a test", "every
-  scenario has a contract", "every export is tracked". Today these are
-  approximated by coproduct coverage and dangling findings, which can
-  only report what *is* there, never that a mapping is *total*.
+- **Σ is a union ("sum up" data).** It turns a source instance into a
+  target instance by summing what lands in each target row, so it
+  *multiplies*: one source row with several target images yields several
+  target rows. Its two loud failures are therefore on the target side —
+  a target row that no source row delivers is left empty, and a source
+  row that fans out appears more than once. That is the federated view:
+  "which repos have a config older than their pin", "every ticket in the
+  fleet touching `ah`", "where did this setting get copied to".
+- **Π is a product ("pair and query" data).** It turns a source instance
+  into a target instance by taking the product over each target row's
+  fiber — and a product over an *empty* fiber is the terminal element,
+  so Π **invents a default row** where nothing supplied one. That is the
+  dangerous silent case: a value appears in the target that no source
+  row produced.
 
 There is also no law tying migrations together: a two-hop reindex
 (A→B→C) and the one-hop reindex (A→C) are never compared, so a
-migration pipeline can drift silently — the exact failure the Δ surface
-was built to make loud, moved one level up.
+migration pipeline drifts silently — the exact failure Δ was built to
+make loud, one level up.
 
 ## What Changes
 
 - **Σ (left pushforward) becomes executable.** `migrate --direction
-  sigma` reindexes forward, *inventing* target rows where the schema
-  map lands several source rows on one target row. Every invented row
-  is a finding: invention is loud, the way loss already is.
+  sigma` sums the source instance into the target. Two findings:
+  `undelivered target row` (a target row no source row reaches — the
+  union produced nothing for it) and `duplicated source row` (a source
+  row that reaches several target rows, named with its targets).
 - **Π (right pushforward) becomes executable.** `migrate --direction
-  pi` lifts a target-side claim to the source side and reports every
-  source row that no target row witnesses. This makes totality claims
-  ("every X has a Y") statable without inventing a new declaration
-  kind.
+  pi` takes the product over each target row's fiber. One finding:
+  `invented default row` — a target row whose fiber was empty, so the
+  result carries the terminal element where no source row exists. The
+  witness names the target row and confirms the empty fiber.
 - **Migration composition becomes a law.** Two-hop versus one-hop
   reindexing over the same instance MUST agree; a disagreement is a
-  `violation` naming the first differing row and both values. The
-  three directions are declared to compose (Δ ⊣ Σ ⊣ Π), and the
-  coherence check is what makes a multi-hop pipeline safe.
+  `violation` naming the first differing row and both values. This is
+  what makes a multi-hop pipeline safe, and it is tracked separately
+  (`catherine-<compose>`) because it is a distinct cycle.
 - **`migrate` grows a direction, not a sibling command.** The existing
-  `migrate` invocation keeps its bytes and exit codes; `--direction`
-  defaults to `delta`.
+  invocation keeps its bytes and exit codes; `--direction` defaults to
+  `delta`.
 
-## Out of scope
+## What this does NOT do
 
-- New schema-map grammars: Σ and Π consume the same `schema_map`.
-- Instance-level (rather than schema-level) morphisms — that is
-  `naturality`.
-- Any change to `check` or the finding taxonomy: the three directions
-  reuse the existing labels.
+- **Totality claims are not a migration.** "Every ticket has a test" is
+  a surjectivity condition on a declared map, not a product. It is
+  already expressible with `keys` and dangling findings; this change
+  does not add a totality surface and does not pretend Π is one.
+- No new schema-map grammar: all three directions consume the same
+  `schema_map`, and the format version does not move.
+
+## Kill criteria
+
+If, after landing, Σ and Π are used only in the corpus fixtures and
+never on a real repo (measurable as: no `--direction` invocation outside
+tests for two release cycles), the two directions are reverted to a
+documented non-goal rather than maintained. Δ was justified by a real
+bug class; Σ and Π must earn the same.

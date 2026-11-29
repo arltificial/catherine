@@ -2,19 +2,25 @@
 
 ## ADDED Requirements
 
-### Requirement: Σ pushforward invents rows and says so
+### Requirement: Σ pushforward sums the source into the target
 
 `migrate --direction sigma` SHALL reindex the instance forward along the
-declared `schema_map`, and SHALL report one finding per target row or
-cell it invents when several source rows land on the same target row.
+declared `schema_map` by summing, for each target row, the source rows
+that reach it. It SHALL report a target row that no source row reaches,
+and SHALL report a source row that reaches more than one target row.
 
-#### Scenario: an invented row is a finding, not a silent merge
+#### Scenario: an undelivered target row is a finding
 
-- **WHEN** two source rows map to one target row under the declared map
-- **THEN** the run SHALL emit one `invented row` finding carrying the
-  `executed` label
-- **AND** the witness SHALL name the target row and the source rows that
-  produced it
+- **WHEN** a target row's fiber under the declared map is empty
+- **THEN** the run SHALL emit one `undelivered target row` finding
+  carrying the `executed` label
+- **AND** the witness SHALL name the target row
+
+#### Scenario: a fanning-out source row is reported once
+
+- **WHEN** one source row reaches three target rows
+- **THEN** the run SHALL emit exactly one `duplicated source row` finding
+- **AND** the witness SHALL name the source row and all three targets
 
 #### Scenario: existing delta runs keep their bytes
 
@@ -22,21 +28,32 @@ cell it invents when several source rows land on the same target row.
 - **THEN** its output bytes, findings, and exit code SHALL be identical
   to the pre-change behavior
 
-### Requirement: Π pushforward reports unwitnessed rows
+### Requirement: Π pushforward takes the product and reports invented defaults
 
-`migrate --direction pi` SHALL report one `unwitnessed row` finding for
-every source row that no target row accounts for.
+`migrate --direction pi` SHALL reindex the instance forward along the
+declared `schema_map` by taking the product over each target row's
+fiber. Where a fiber is empty the product is the terminal element, so
+the run SHALL report the resulting target row as invented.
 
-#### Scenario: an unwitnessed source row fails the run
+#### Scenario: an empty fiber invents a row, and the run says so
 
-- **WHEN** a source row has no target counterpart under the map
-- **THEN** the run SHALL emit one `unwitnessed row` finding naming that
-  source row
+- **WHEN** a target row's fiber under the declared map is empty
+- **THEN** the run SHALL emit one `invented default row` finding
+- **AND** the witness SHALL name the target row and state that its fiber
+  is empty
 
-#### Scenario: a fully witnessed instance is clean
+#### Scenario: a non-empty fiber is silent
 
-- **WHEN** every source row has at least one target counterpart
-- **THEN** the run SHALL emit zero findings and exit 0
+- **WHEN** every target row has at least one source row in its fiber
+- **THEN** the run SHALL emit zero `invented default row` findings
+
+#### Scenario: Π does not claim totality
+
+- **WHEN** a document declares a coverage claim such as "every ticket has
+  a test"
+- **THEN** that claim SHALL be expressible with `keys` and dangling
+  findings
+- **AND** SHALL NOT be reported through `--direction pi`
 
 ### Requirement: two-hop migration equals one-hop migration
 

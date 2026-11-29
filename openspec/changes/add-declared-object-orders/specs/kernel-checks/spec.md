@@ -4,10 +4,11 @@
 
 ### Requirement: an object MAY declare a row order
 
-A document MAY declare, per object, the subobject whose rows are
-refinements, using the existing predicate or arrow-agreement grammar. A
-document that declares no order SHALL be unchanged in canonical bytes,
-hash, and findings.
+A document MAY declare, per object, a **family** of predicates defining
+the row order — `x ≤ y` exactly when every predicate satisfied by `x` is
+satisfied by `y` — using the existing predicate and arrow-agreement
+grammar. A document that declares no order SHALL be unchanged in
+canonical bytes, hash, and findings.
 
 #### Scenario: a declared order is inert for documents that do not use it
 
@@ -30,12 +31,12 @@ For a declared closure arrow `cl: O→O` over an object with a declared
 order, `check` SHALL verify idempotence, extensiveness, and
 monotonicity, each with its own witness.
 
-#### Scenario: extensiveness names the row that leaves the subobject
+#### Scenario: extensiveness names a non-closed row and the predicate it loses
 
-- **WHEN** a row of the declared subobject maps under `cl` to a row
-  outside it
-- **THEN** the run SHALL emit one finding naming `cl`, the row, and both
-  sides
+- **WHEN** a row `x` (closed or not) satisfies a declared predicate that
+  `cl(x)` does not, so `x ≤ cl(x)` fails
+- **THEN** the run SHALL emit one finding naming `cl`, the row `x`, the
+  lost predicate, and both sides
 
 #### Scenario: monotonicity names the unordered pair
 
