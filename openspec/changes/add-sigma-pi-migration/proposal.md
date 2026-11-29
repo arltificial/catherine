@@ -51,7 +51,7 @@ make loud, one level up.
   reindexing over the same instance MUST agree; a disagreement is a
   `violation` naming the first differing row and both values. This is
   what makes a multi-hop pipeline safe, and it is tracked separately
-  (`catherine-<compose>`) because it is a distinct cycle.
+  (`catherine-aci`) because it is a distinct cycle.
 - **`migrate` grows a direction, not a sibling command.** The existing
   invocation keeps its bytes and exit codes; `--direction` defaults to
   `delta`.

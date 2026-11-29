@@ -1,8 +1,12 @@
 # Tasks: add-declared-object-orders
 
-Depends on `add-identity-arrows` for the triangle-law half; the closure
-laws themselves are independent. Three cycles. Meter: `just ci`,
-`ah check --run-tests`.
+Three tickets (split so none exceeds the one-session ceiling):
+
+- `catherine-di7` — order encoding + extensiveness/monotonicity (sections 1-2)
+- `catherine-4zc` — Galois connection; its triangle-law sub-task is
+  conditional on `add-identity-arrows` (`catherine-1bs`) having landed
+
+Meter: `just ci`, `ah check --run-tests`.
 
 ## 1. Declared orders parse and are inert until used
 
