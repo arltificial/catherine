@@ -285,7 +285,20 @@ fn render_equation_violation(w: &EquationWitness, schema: &Schema, label: &str) 
         ),
         None => format!("violation: eq-{}{}", w.equation, label),
     };
-    let row_line = match equation {
+    vec![head, equation_row_line(w, schema, equation)]
+}
+
+/// The equation witness's row line: the row's object is the equation's
+/// domain (either side's), and a value's object is its side's codomain —
+/// an empty (identity) side has no arrows, so the object comes from the
+/// counterpart's domain, the same object `side_string` spells as
+/// `id_<object>`.
+fn equation_row_line(w: &EquationWitness, schema: &Schema, equation: Option<&Equation>) -> String {
+    let value_object = |path: &Path, counterpart: &Path| match path.0.is_empty() {
+        true => path_domain(schema, counterpart),
+        false => path_codomain(schema, path),
+    };
+    match equation {
         Some(eq) => format!(
             "  at row {}: lhs={} rhs={}",
             row_at(

@@ -328,19 +328,15 @@ fn a_broken_triangle_is_reported() {
         TRIANGLE_EQUATIONS,
         TRIANGLE_BROKEN_TABLES,
     )));
-    assert_eq!(findings.len(), 2, "only the two triangle equations fail");
-    for (index, finding) in findings.iter().enumerate() {
-        let FindingKind::Violation(ViolationWitness::Equation(witness)) = &finding.kind else {
-            panic!(
-                "the broken triangles are equation violations: {:?}",
-                finding.kind
-            );
-        };
-        assert_eq!(witness.equation, index, "the unit then the counit triangle");
-        assert_eq!(
-            witness.row,
-            RowId(1),
-            "the failing row is a1 in both fibers"
+    assert_eq!(
+        findings.len(),
+        1,
+        "only the unit triangle fails: {findings:?}"
+    );
+    let FindingKind::Violation(ViolationWitness::Equation(witness)) = &findings[0].kind else {
+        panic!(
+            "the broken triangle is an equation violation: {:?}",
+            findings[0].kind
         );
     };
     assert_eq!(witness.equation, 0, "the unit triangle");

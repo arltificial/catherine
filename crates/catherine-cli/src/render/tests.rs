@@ -100,6 +100,68 @@ fn violation_renders_the_s5_block() {
 }
 
 #[test]
+fn equation_with_empty_rhs_renders_id_object_and_qualified_values() {
+    let mut schema = bowling_schema();
+    schema.equations[0] = Equation {
+        lhs: Path(vec![
+            Ident("staff_unit".to_string()),
+            Ident("assigned_staff".to_string()),
+        ]),
+        rhs: Path(Vec::new()),
+        ..bowling_equation()
+    };
+    let lines = render_one(
+        &finding(
+            FindingKind::Violation(ViolationWitness::Equation(EquationWitness {
+                equation: 0,
+                row: RowId(3),
+                lhs: RowId(1),
+                rhs: RowId(2),
+            })),
+            EpistemicLabel::Executed,
+        ),
+        &schema,
+    );
+    assert_eq!(
+        lines,
+        vec![
+            "violation: eq-0 staff_unit∘assigned_staff ≠ id_Assignment",
+            "  at row Assignment#3: lhs=Unit#1 rhs=Assignment#2",
+        ]
+    );
+}
+
+#[test]
+fn equation_with_empty_lhs_renders_id_object_and_qualified_values() {
+    let mut schema = bowling_schema();
+    schema.equations[0] = Equation {
+        lhs: Path(Vec::new()),
+        rhs: staff_side(),
+        rationale: "identity on the shared domain".to_string(),
+        status: ConstraintStatus::Accepted,
+    };
+    let lines = render_one(
+        &finding(
+            FindingKind::Violation(ViolationWitness::Equation(EquationWitness {
+                equation: 0,
+                row: RowId(3),
+                lhs: RowId(1),
+                rhs: RowId(2),
+            })),
+            EpistemicLabel::Executed,
+        ),
+        &schema,
+    );
+    assert_eq!(
+        lines,
+        vec![
+            "violation: eq-0 id_Assignment ≠ staff_unit∘assigned_staff",
+            "  at row Assignment#3: lhs=Assignment#1 rhs=Unit#2",
+        ]
+    );
+}
+
+#[test]
 fn key_violation_renders_both_rows() {
     let mut schema = bowling_schema();
     schema.keys.push(Key {
