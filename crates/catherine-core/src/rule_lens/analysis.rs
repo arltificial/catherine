@@ -39,6 +39,23 @@ pub struct RuleOverlap {
     pub shared: BTreeSet<usize>,
 }
 
+/// Two rule rows that accept the same input and declare the same action —
+/// two stored rows for one artifact under one selector (ticket
+/// `catherine-8qm`). The pair is a collision only where no precedence
+/// resolves it: under `PriorityOrder`/`FirstMatch` the later row is
+/// order-resolved (shadow-class, not a collision), so none are reported —
+/// the same gate `overlaps` applies.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuleCollision {
+    /// The earlier rule's index in the presentation.
+    pub left: usize,
+    /// The later rule's index.
+    pub right: usize,
+    /// The inputs where both rows match and their actions coincide (dense
+    /// indices into `RuleAnalysis::inputs`).
+    pub shared: BTreeSet<usize>,
+}
+
 /// A rule whose region is exactly the intersection of two other rules' —
 /// the boolean-combination derivability of DESIGN §4.4.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +95,10 @@ pub struct RuleAnalysis {
     /// Pairwise region intersections (empty under a priority policy,
     /// where order resolves them by construction).
     pub overlaps: Vec<RuleOverlap>,
+    /// Rule-row collisions: intersecting pairs whose declared actions
+    /// coincide (empty under a priority policy, same gate as overlaps) —
+    /// the cardinality claim the four oracle classes cannot state.
+    pub collisions: Vec<RuleCollision>,
     /// Rules with E_i = ∅ (ascending); `None` when no policy is declared.
     pub shadow: Option<Vec<usize>>,
     /// Rules derivable as the intersection of two others.
@@ -164,6 +185,7 @@ fn analyze_inputs(
     let gap = gap(&regions, inputs.len());
     let effective = effective_regions(presentation.policy, &regions);
     let overlaps = overlaps(presentation.policy, &regions);
+    let collisions = collisions(presentation, &regions);
     let shadow = shadow_rules(&effective);
     let derivable = derivations(&regions);
     RuleAnalysis {
@@ -172,6 +194,7 @@ fn analyze_inputs(
         effective,
         gap,
         overlaps,
+        collisions,
         shadow,
         derivable,
     }
@@ -256,6 +279,34 @@ fn overlap_between(left: usize, right: usize, regions: &[BTreeSet<usize>]) -> Op
         right,
         shared,
     })
+}
+
+/// Rule-row collisions: intersecting pairs whose declared actions coincide.
+/// Under a priority policy order resolves the pair by construction, so none
+/// are reported (shadow-class, not a collision — ticket `catherine-8qm`);
+/// otherwise every intersecting equal-action pair is, ascending by the pair
+/// then the shared inputs.
+fn collisions(
+    presentation: &RulePresentation,
+    regions: &[BTreeSet<usize>],
+) -> Vec<RuleCollision> {
+    if matches!(
+        presentation.policy,
+        Some(Policy::PriorityOrder | Policy::FirstMatch)
+    ) {
+        return Vec::new();
+    }
+    overlaps(presentation.policy, regions)
+        .into_iter()
+        .filter(|overlap| {
+            presentation.rules[overlap.left].action == presentation.rules[overlap.right].action
+        })
+        .map(|overlap| RuleCollision {
+            left: overlap.left,
+            right: overlap.right,
+            shared: overlap.shared,
+        })
+        .collect()
 }
 
 /// Rules whose effective region is empty, ascending; `None` keeps the

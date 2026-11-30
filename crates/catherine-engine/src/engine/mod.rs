@@ -150,7 +150,9 @@ pub struct EngineSchema {
     /// Per arrow: the source and target object ids.
     pub(crate) arrows: ArrowDirs,
     /// Equations in declaration order; `domain: None` marks the walk's
-    /// skip cases (empty lhs, undeclared lead arrow).
+    /// skip cases (undeclared lead arrow on both sides — an empty side
+    /// is the explicit identity and takes its domain from the
+    /// counterpart side).
     pub equations: Vec<CompiledEquation>,
     /// Keys in declaration order; `None` = the walk would skip the key.
     pub keys: Vec<Option<CompiledKey>>,
@@ -172,8 +174,10 @@ pub struct CompiledEquation {
     /// measured compose-side wall (ledger `0006`; beads `catherine-6g2`).
     pub lhs: Bounded<Step, ARROWS_CAP>,
     pub rhs: Bounded<Step, ARROWS_CAP>,
-    /// The lhs lead arrow's source object, when the equation is
-    /// applicable.
+    /// The first non-empty side's lead-arrow source object (the empty
+    /// path is the explicit identity — the domain comes from the
+    /// counterpart side; openspec change `add-identity-arrows`), when
+    /// the equation is applicable.
     pub domain: Option<Nid>,
     pub status: ConstraintStatus,
 }

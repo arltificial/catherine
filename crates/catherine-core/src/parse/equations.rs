@@ -82,29 +82,55 @@ struct EquationRef<'a> {
     table: &'a ArrowTable<'a>,
 }
 
-/// The equation's two composed paths share both endpoints: they map the
-/// same source object to the same target object (otherwise
-/// `mismatched_endpoints` at the equation's node).
+/// The equation's typing rule (openspec change `add-identity-arrows`,
+/// design Decision 3): each side's endpoint pair is `Some` for a
+/// non-empty path, `None` for the empty path — the explicit identity.
+/// Both `Some` and equal → ok; exactly one `Some` → its pair is the
+/// equation's, and the empty side is the identity on that source object;
+/// both `None` → ill-typed at the equation's node (an equation with no
+/// object is never defaulted to a vacuous identity).
 fn check_same_endpoints(
     lhs: &Path,
     rhs: &Path,
     equation: &EquationRef<'_>,
 ) -> Result<(), crate::error::ParseError> {
-    let lhs_end = path_endpoints(lhs, equation.table.arrows);
-    let rhs_end = path_endpoints(rhs, equation.table.arrows);
-    if lhs_end == rhs_end {
-        return Ok(());
+    let lhs_end = side_endpoints(lhs, equation.table.arrows);
+    let rhs_end = side_endpoints(rhs, equation.table.arrows);
+    match (lhs_end, rhs_end) {
+        (Some(lhs), Some(rhs)) if lhs == rhs => Ok(()),
+        (Some(lhs), Some(rhs)) => {
+            let endpoints = EndpointMismatch {
+                base: equation.base,
+                lhs: &lhs,
+                rhs: &rhs,
+            };
+            Err(mismatched_endpoints(
+                equation.raw,
+                &endpoints,
+                equation.table.spans,
+            ))
+        }
+        (None, None) => Err(equation.table.spans.semantic(
+            equation.base,
+            ErrorCode::IllTypedEquation,
+            "both sides are the identity path — the equation has no object; state the identity on one side".to_string(),
+        )),
+        // Exactly one non-empty side: its endpoints are the equation's.
+        (Some(_), None) | (None, Some(_)) => Ok(()),
     }
-    let endpoints = EndpointMismatch {
-        base: equation.base,
-        lhs: &lhs_end,
-        rhs: &rhs_end,
-    };
-    Err(mismatched_endpoints(
-        equation.raw,
-        &endpoints,
-        equation.table.spans,
-    ))
+}
+
+/// One equation side's endpoints: `None` for the empty path (the
+/// identity — no endpoints of its own), otherwise the src of the first
+/// arrow and the tgt of the last.
+fn side_endpoints(
+    path: &Path,
+    arrows: &BTreeMap<Ident, Arrow>,
+) -> Option<(String, String)> {
+    if path.0.is_empty() {
+        return None;
+    }
+    Some(path_endpoints(path, arrows))
 }
 
 /// Two equation paths' endpoints, plus the pointer base the rejection
@@ -136,16 +162,13 @@ fn mismatched_endpoints(
     )
 }
 
-/// Validate one equation path: non-empty, every element an ident naming a
-/// declared arrow. The unknown-arrow error names the whole path and points
-/// at the offending element.
+/// Validate one equation path: every element an ident naming a declared
+/// arrow. The empty path is accepted — the explicit identity on the
+/// equation's domain object (openspec change `add-identity-arrows`); the
+/// both-sides-empty rejection lives in [`check_same_endpoints`]. The
+/// unknown-arrow error names the whole path and points at the offending
+/// element.
 fn check_path(path: &EqCheck<'_>) -> Result<Path, crate::error::ParseError> {
-    if path.path.is_empty() {
-        return Err(path
-            .table
-            .spans
-            .syntax(path.base, "equation path must be non-empty"));
-    }
     for (j, name) in path.path.iter().enumerate() {
         let node = format!("{}/{j}", path.base);
         check_ident(path.table.spans, &node, name)?;

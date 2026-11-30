@@ -271,7 +271,7 @@ fn strengthened_lines(added: &[EnforcedConstraint], scope: &SearchScope) -> Vec<
         scope_suffix(scope)
     );
     std::iter::once(head)
-        .chain(added.iter().map(added_line))
+        .chain(added.iter().map(|constraint| added_line(constraint, v1)))
         .collect()
 }
 
@@ -328,4 +328,44 @@ fn scope_suffix(scope: &SearchScope) -> String {
             .join(", ")
     };
     format!(" ({} candidate(s), rows {rows})", scope.candidates_explored)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn arrows() -> BTreeMap<catherine_core::model::Ident, catherine_core::model::Arrow> {
+        let mut arrows = BTreeMap::new();
+        arrows.insert(
+            catherine_core::model::Ident("neg".to_string()),
+            catherine_core::model::Arrow {
+
+                src: catherine_core::model::Ident("N".to_string()),
+                tgt: catherine_core::model::Ident("N".to_string()),
+            },
+        );
+        arrows
+    }
+
+    /// The identity spelling (openspec change `add-identity-arrows`,
+    /// design Decision 4): an empty side spells `id_<object>` with the
+    /// object from the counterpart side; a bare empty path spells `id`.
+    #[test]
+    fn an_empty_side_spells_as_the_identity_on_its_object() {
+        let constraint = EnforcedConstraint::Equation {
+            lhs: catherine_core::model::Path(vec![catherine_core::model::Ident("neg".to_string())]),
+            rhs: catherine_core::model::Path(Vec::new()),
+        };
+        assert_eq!(
+            spelled(&constraint, &arrows()),
+            "neg = id_N",
+            "the empty side spells the identity on the counterpart side's source"
+        );
+        let bare = catherine_core::model::Path(Vec::new());
+        assert_eq!(
+            super::side_string(&bare, &bare, &arrows()),
+            "id",
+            "a bare empty path (no counterpart) spells `id`"
+        );
+    }
 }

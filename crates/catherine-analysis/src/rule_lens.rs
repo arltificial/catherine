@@ -23,6 +23,17 @@
 //! One violation is emitted per (pair, shared input), so the witness set is
 //! exact rather than a summary.
 //!
+//! The selector-collision analysis (ticket `catherine-8qm`) reuses
+//! [`KeyWitness`] — the established two-rows-collide encoding: `key` is the
+//! shared input's dense enumeration index (the selector), `rows` are the two
+//! colliding rule indices ascending as [`RowId`]s. A collision is two rule
+//! rows sharing one input under one selector with the same declared action
+//! (two stored rows for one artifact); it is a finding only under
+//! `Policy::DeclaredDisjoint`, one per (pair, shared input). Under a priority
+//! policy the pair is order-resolved — shadow-class, never a collision — so
+//! no finding is emitted (Decision 3: no precedence implied that was never
+//! declared, and never the reverse).
+//!
 //! Rationale: the kernel never imports the taxonomy (structural facts stay
 //! inspectable and testable on their own); the analysis layer owns the
 //! label/witness mapping and the shared budget, exactly as it does for the
@@ -41,11 +52,12 @@ pub use discovery::{discover, DiscoveryError, DiscoveryReport, RuleExample};
 
 use crate::bounds::{redundant_finding, uncovered_inputs_finding, ScopeCaps};
 use catherine_core::findings::{
-    EpistemicLabel, EquationWitness, Finding, FindingKind, ViolationWitness,
+    EpistemicLabel, EquationWitness, Finding, FindingKind, KeyWitness, ViolationWitness,
 };
 use catherine_core::model::{Ident, Literal, Path, Policy, RowId, RulePresentation};
 use catherine_core::rule_lens::{
-    analyze_with_bounds, RuleAnalysis, RuleDomain, RuleOutcome, RuleOverlap, RuleScope,
+    analyze_with_bounds, RuleAnalysis, RuleCollision, RuleDomain, RuleOutcome, RuleOverlap,
+    RuleScope,
 };
 
 /// The rule lens's bounded result: mapped findings, or the exact scope of
@@ -87,6 +99,7 @@ pub fn findings(
     findings.extend(gap_finding(domain, analysis));
     if presentation.policy == Some(Policy::DeclaredDisjoint) {
         findings.extend(overlap_findings(analysis));
+        findings.extend(collision_findings(analysis));
     }
     findings.extend(shadow_findings(presentation, analysis));
     findings.extend(derivable_findings(presentation, analysis));
@@ -125,6 +138,31 @@ fn overlap_finding(overlap: &RuleOverlap, input: usize) -> Finding {
             rhs: RowId(overlap.right),
         })),
     }
+}
+
+/// One violation per colliding row pair. See the module docs for the
+/// `KeyWitness` encoding (ticket `catherine-8qm`).
+fn collision_findings(analysis: &RuleAnalysis) -> Vec<Finding> {
+    analysis
+        .collisions
+        .iter()
+        .flat_map(|collision| collision_findings_for(collision))
+        .collect()
+}
+
+fn collision_findings_for(collision: &RuleCollision) -> Vec<Finding> {
+    let rows = [RowId(collision.left), RowId(collision.right)];
+    collision
+        .shared
+        .iter()
+        .map(|&input| Finding {
+            label: EpistemicLabel::Executed,
+            kind: FindingKind::Violation(ViolationWitness::Key(KeyWitness {
+                key: input,
+                rows,
+            })),
+        })
+        .collect()
 }
 
 /// One redundant finding per dead rule: the rule reduces to the earlier
@@ -201,5 +239,132 @@ fn render_literal(value: &Literal) -> String {
         Literal::Int(value) => value.to_string(),
         Literal::Bool(value) => value.to_string(),
         Literal::String(value) => format!("{value:?}"),
+    }
+}
+
+#[cfg(test)]
+mod collision_tests {
+    use super::*;
+    use catherine_core::model::{CmpOp, ColumnType, Predicate, Rule};
+    use catherine_core::rule_lens::analyze;
+    use std::collections::BTreeMap;
+
+    /// One rule over the single string column `sel`, accepting exactly the
+    /// value `value` and declaring `action`.
+    fn rule(name: &str, value: &str, action: &str) -> Rule {
+        Rule {
+            name: Ident(name.to_string()),
+            predicate: Predicate::Cmp {
+                column: Ident("sel".to_string()),
+                op: CmpOp::Eq,
+                value: Literal::String(value.to_string()),
+            },
+            action: action.to_string(),
+        }
+    }
+
+    /// A one-column presentation and its one-value domain.
+    fn table(rules: Vec<Rule>, policy: Option<Policy>) -> (RulePresentation, RuleDomain) {
+        let presentation = RulePresentation {
+            domain: Ident("Capture".to_string()),
+            columns: [(Ident("sel".to_string()), ColumnType::String)]
+                .into_iter()
+                .collect::<BTreeMap<_, _>>(),
+            rules,
+            policy,
+        };
+        let domain = RuleDomain::from_presentation(
+            &presentation,
+            [(
+                Ident("sel".to_string()),
+                vec![
+                    Literal::String("s1".to_string()),
+                    Literal::String("s2".to_string()),
+                ],
+            )]
+            .into_iter()
+            .collect(),
+        )
+        .expect("domain matches");
+        (presentation, domain)
+    }
+
+    fn key_findings(findings: &[Finding]) -> Vec<&KeyWitness> {
+        findings
+            .iter()
+            .filter_map(|finding| match &finding.kind {
+                FindingKind::Violation(ViolationWitness::Key(witness)) => Some(witness),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_collision_table_fires_one_key_finding_per_shared_input() {
+        let (table, domain) = table(
+            vec![rule("cap_a", "s1", "h"), rule("cap_b", "s1", "h")],
+            Some(Policy::DeclaredDisjoint),
+        );
+        let findings = findings(&table, &domain, &analyze(&table, &domain));
+        let keys = key_findings(&findings);
+        assert_eq!(keys.len(), 1, "one collision on the shared input");
+        assert_eq!(keys[0].key, 0, "the shared input's dense index");
+        assert_eq!(keys[0].rows, [RowId(0), RowId(1)]);
+    }
+
+    #[test]
+    fn a_priority_policy_resolves_the_pair_so_no_collision_fires() {
+        let (priority, domain) = table(
+            vec![rule("cap_a", "s1", "h"), rule("cap_b", "s1", "h")],
+            Some(Policy::PriorityOrder),
+        );
+        let analysis = analyze(&priority, &domain);
+        let fired = findings(&priority, &domain, &analysis);
+        assert!(
+            key_findings(&fired).is_empty(),
+            "order-resolved pairs are shadow-class, never collisions"
+        );
+        let (first_match, domain) = table(
+            vec![rule("cap_a", "s1", "h"), rule("cap_b", "s1", "h")],
+            Some(Policy::FirstMatch),
+        );
+        let analysis = analyze(&first_match, &domain);
+        let matched = findings(&first_match, &domain, &analysis);
+        assert!(key_findings(&matched).is_empty());
+    }
+
+    #[test]
+    fn a_collision_free_table_is_clean() {
+        // Same input region but different actions: an overlap, not a
+        // collision — and disjoint regions: nothing at all.
+        let (overlap_table, domain) = table(
+            vec![rule("cap_a", "s1", "h"), rule("cap_b", "s1", "h2")],
+            Some(Policy::DeclaredDisjoint),
+        );
+        let analysis = analyze(&overlap_table, &domain);
+        assert!(analysis.collisions.is_empty());
+        assert!(key_findings(&findings(&overlap_table, &domain, &analysis)).is_empty());
+        let (floor_table, domain) = table(
+            vec![rule("cap_a", "s1", "h"), rule("cap_b", "s2", "h2")],
+            Some(Policy::DeclaredDisjoint),
+        );
+        let analysis = analyze(&floor_table, &domain);
+        assert!(analysis.collisions.is_empty());
+        assert!(findings(&floor_table, &domain, &analysis).is_empty());
+    }
+
+    #[test]
+    fn a_zero_budget_is_unknown_never_a_partial_finding_set() {
+        let (table, domain) = table(
+            vec![rule("cap_a", "s1", "h"), rule("cap_b", "s1", "h")],
+            Some(Policy::DeclaredDisjoint),
+        );
+        match rule_lens(&table, &domain, &ScopeCaps {
+            max_candidates: 0,
+            ..ScopeCaps::default()
+        }) {
+            RuleLensOutcome::Unknown { .. } => {}
+            other => panic!("a zero budget is UNKNOWN, got {other:?}"),
+        }
     }
 }

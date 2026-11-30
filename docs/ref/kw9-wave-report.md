@@ -90,6 +90,65 @@ the defect class itself is now registered as disposition row
 selector-collision class actually lives) was out of scope for this epic and
 remains the natural next target (filed as `catherine-8qm`).
 
+## The rule-lens follow-up: the collision class is expressible where the policy machinery lives (catherine-8qm, 2026-11-27)
+
+The bench's own pointer (filed as `catherine-8qm`) was that the
+selector-collision class — two stored capture rows sharing one artifact
+`sha256` under one selector — lives in the rule-lens/policy machinery, and
+that the pre-registered probe above could not see it because the check
+surface (path equations + totality over stored arrows) has no cardinality
+claim (kw9.5, `ledger/probes/selector-state/0002-5c22c00e.json`). The
+follow-up probe (RED pre-registration `fixtures/probes/rule-lens/README.md`
++ `arms.md`, committed before any run) carried the check into exactly that
+layer: a rule table over capture rows — one rule per row, column = the row's
+selector, action = the row's artifact, `Policy::DeclaredDisjoint` — now
+states the cardinality claim the policy layer can make, and the shipped
+rule-lens analysis detects two rule rows sharing one input key under one
+selector with the same declared action as a violation (`RuleCollision` in
+`crates/catherine-core/src/rule_lens/analysis.rs`, mapped to the established
+two-rows-collide `KeyWitness` encoding in
+`crates/catherine-analysis/src/rule_lens.rs`).
+
+Executed on the frozen slice (frozen hashes verified unchanged before and
+after; every instance row verbatim from the frozen slice, the rules table a
+transcription of frozen cells with the counting left to the checker): arm A —
+the census arm, executed again — detects 3/3 (E1 `nacional/primera
+2026-11-03`, E2 `pba/JUDICIAL 2026-11-03`, E3 `nacional/segunda
+2026-11-13`, each `match_count 2`); arm B — the rule-lens collision analysis
+over `catherine rules`, both on a derived declared model and through the
+`--project` projection bridge (which fixes `DeclaredDisjoint` by
+construction) — fires exit 3 with 3 collision findings, one per selector
+(`violation: key-0 collides on rows #0 and #1` …), `TP_B = {E1,E2,E3}`,
+`unique_B = TP_B ∖ TP_A = ∅` (parity with the executed control); floor
+silent (0 detections arm A, 0 collision violations arm B over the
+collision-free sub-slice); S1 (4th-collision seed) reports 4/4 in both arms;
+S2 (dangling seed) fires non-zero in arm B (load-time labeled error, the
+kw9.11 loader precedent); the policy-gate control holds — the same instance
+under `PriorityOrder` emits zero collision findings (order-resolved,
+shadow-class), pinning the claim to `DeclaredDisjoint`. Verdict **survived**
+(`ledger/probes/rule-lens/0002-cbc51930.json`, floor control
+`0001-f9c0d12f.json`, validated with `ledger-check` over the new sequence
+and every neighbor sequence): the class is a statable, executable claim on
+the rule-lens/policy surface — slice-scoped.
+
+Two boundaries, stated because they are easy to over-read. First, the
+expressibility is over a **declared rule table** (a transcription of stored
+cells reached mechanically through the projection bridge), not over stored
+instance rows on the check surface — the `check` surface's silence
+(disposition row `selector-collision-claims`) is unchanged by this probe;
+the row's disposition cell was left as registered because its sealing
+protocol requires the flip to land inside the change that commits the
+ledger artifact and the gap-suite case update (the suite's `closed`
+evidence must be git-tracked), and this ticket is pre-committed to a single
+RED commit — the flip recipe: extend the case's `observe` to the
+`catherine rules … --project` run (exit 3, key witness, exit-0 →
+`Cleared`), flip the row to `closed`, and cite
+`ledger/probes/rule-lens/0002-cbc51930.json` as sealing evidence. Second,
+the parity verdict here is the *good* outcome: the conventional census and
+the policy machinery agree on all three instances — differentiation was
+never the question; expressibility was, and it is now demonstrated once,
+on one slice (UNKNOWN-labeled beyond it).
+
 ## Pointers
 
 - Wave synthesis and rules: cotorreo `raw/ct-math-foundations/WAVE.md`,

@@ -212,7 +212,10 @@ fn compile_pullback(
 
 /// The compiled equations, in declaration order; every lhs/rhs path
 /// compiled with undeclared arrows carried as `None` steps, the domain
-/// from the lhs lead arrow (absent when the path is empty).
+/// from the first non-empty side's lead arrow (openspec change
+/// `add-identity-arrows`: an empty side is the explicit identity, so the
+/// equation still has a domain — the other side's source; a both-empty
+/// equation never reaches compile, parse rejects it).
 fn compile_equations(
     arrows: &HashMap<Ident, Nid>,
     dirs: &ArrowDirs,
@@ -223,8 +226,9 @@ fn compile_equations(
         let lhs = compile_path(arrows, &equation.lhs);
         let rhs = compile_path(arrows, &equation.rhs);
         let domain = lhs
-            .get(0)
-            .and_then(|slot| slot.flatten())
+            .iter()
+            .chain(rhs.iter())
+            .find_map(|slot| slot.flatten())
             .map(|lead| dirs.src[lead]);
         equations.push(CompiledEquation {
             lhs,

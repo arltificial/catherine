@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Identity arrows — the empty path as the explicit identity form
+  (`add-identity-arrows`, `catherine-1bs`): an equation side may be `[]`,
+  the identity on the equation's domain object, derived from the
+  non-empty side's source (`[realize, abstract] = []` states the
+  triangle law). An equation with the empty path on both sides is
+  rejected `IllTypedEquation` at the equation's node — identity is
+  explicit, never inferred: a dangling or unresolvable path stays
+  not-evaluable-through-dangling. Additive format marker `KNOWN_MINOR`
+  6 → 7 with no per-feature version floor; documents that use no
+  identity path keep their exact canonical bytes and hash. Declared
+  `id_X` arrow declarations remain out of scope.
+
 ## [0.5.0] - 2026-11-24
 
 The three-axis gate: the axes catherine already serves — referential

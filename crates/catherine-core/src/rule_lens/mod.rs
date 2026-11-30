@@ -32,8 +32,8 @@ mod domain;
 mod equivalence;
 
 pub use analysis::{
-    analyze, analyze_with_bounds, RuleAnalysis, RuleClass, RuleDerivation, RuleOutcome,
-    RuleOverlap, RuleScope,
+    analyze, analyze_with_bounds, RuleAnalysis, RuleClass, RuleCollision, RuleDerivation,
+    RuleOutcome, RuleOverlap, RuleScope,
 };
 pub use domain::{evaluate, RuleDomain, RuleDomainError, RuleInput};
 pub use equivalence::{equivalence, EquivalenceOutcome};
