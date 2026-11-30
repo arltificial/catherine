@@ -169,6 +169,14 @@ def renderFinding (finding : Finding) : String :=
     s!"violation|{label}|pullback|covers|pullback={w.pullback},pair={renderNats [w.pair.1, w.pair.2]}"
   | .violation (.pullback (.unique w)) =>
     s!"violation|{label}|pullback|unique|pullback={w.pullback},rows={renderNats [w.rows.1, w.rows.2]}"
+  | .violation (.order (.extensive w)) =>
+    s!"violation|{label}|order|extensive|order={w.order},closure={w.closure},row={w.row},predicate={renderStrings w.predicate},image={w.image}"
+  | .violation (.order (.monotone w)) =>
+    s!"violation|{label}|order|monotone|order={w.order},closure={w.closure},rows={renderNats [w.rows.1, w.rows.2]},images={renderNats [w.images.1, w.images.2]}"
+  | .violation (.order (.connection (.forward w))) =>
+    s!"violation|{label}|order|connection|forward|order={w.order},f={w.f},g={w.g},a={w.a},b={w.b},f_a={w.f_a},g_b={w.g_b}"
+  | .violation (.order (.connection (.converse w))) =>
+    s!"violation|{label}|order|connection|converse|order={w.order},f={w.f},g={w.g},a={w.a},b={w.b},f_a={w.f_a},g_b={w.g_b}"
   | .dangling w =>
     s!"dangling|{label}|dangling|arrow={w.arrow},src={w.src}"
   | .redundant w =>
@@ -250,6 +258,36 @@ private def normViolationWitness (label : String) (witness : Json) : Except Stri
       let lhs ← numField witness "lhs"
       let rhs ← numField witness "rhs"
       pure s!"violation|{label}|pullback|commutes|pullback={pullback},row={row},lhs={lhs},rhs={rhs}"
+  else if (fields.get? "implication").isSome then
+    -- A declared Galois connection's failed implication (tagged):
+    -- `implication` separates forward from converse, the field sets
+    -- being identical by construction.
+    let implication ← fieldStr witness "implication"
+    let order ← numField witness "order"
+    let f ← fieldStr witness "f"
+    let g ← fieldStr witness "g"
+    let a ← numField witness "a"
+    let b ← numField witness "b"
+    let f_a ← numField witness "f_a"
+    let g_b ← numField witness "g_b"
+    pure s!"violation|{label}|order|connection|{implication}|order={order},f={f},g={g},a={a},b={b},f_a={f_a},g_b={g_b}"
+  else if (fields.get? "images").isSome then
+    -- A declared order's monotonicity failure: the ordered pair and both
+    -- images (the `images` field is monotone's alone).
+    let order ← numField witness "order"
+    let closure ← fieldStr witness "closure"
+    let rows ← numListField witness "rows"
+    let images ← numListField witness "images"
+    pure s!"violation|{label}|order|monotone|order={order},closure={closure},rows={renderNats rows},images={renderNats images}"
+  else if (fields.get? "predicate").isSome then
+    -- A declared order's extensiveness failure: the non-closed row and
+    -- the predicate it loses.
+    let order ← numField witness "order"
+    let closure ← fieldStr witness "closure"
+    let row ← numField witness "row"
+    let predicate ← optionalStrList witness "predicate"
+    let image ← numField witness "image"
+    pure s!"violation|{label}|order|extensive|order={order},closure={closure},row={row},predicate={renderStrings predicate},image={image}"
   else
     throw "violation witness has no recognized variant"
 

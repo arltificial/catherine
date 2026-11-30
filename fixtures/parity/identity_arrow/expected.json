@@ -1,0 +1,12 @@
+{
+  "mirror": "the catherine identity-arrow corpus entry for the lean-kernel parity oracle — a format 1.7 one-sided-empty equation ([] = [neg, neg]) whose domain is derived from the non-empty side's source object (Bit, endomorphic); neg;neg returns `one` to `zero`, so the identity fails exactly on row 1 and the equation executes on the derived domain",
+  "route": "parse",
+  "typing_violations": [],
+  "dangling": [],
+  "tables": {
+    "neg": [1, 1]
+  },
+  "outcomes": [
+    {"kind": "violation", "equation": 0, "row": 0, "lhs": 0, "rhs": 1}
+  ]
+}

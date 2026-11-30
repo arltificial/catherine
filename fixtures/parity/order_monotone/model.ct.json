@@ -1,0 +1,28 @@
+{
+  "format_version": "1.9",
+  "schema": {
+    "objects": ["S", "T"],
+    "arrows": [
+      {"name": "cl", "src": "S", "tgt": "S"},
+      {"name": "p", "src": "S", "tgt": "T"},
+      {"name": "q", "src": "S", "tgt": "T"}
+    ],
+    "equations": [],
+    "orders": [
+      {
+        "object": "S",
+        "closure": "cl",
+        "predicates": [["p", "q"]],
+        "status": "accepted"
+      }
+    ]
+  },
+  "instance": {
+    "rows": {"S": ["a", "b", "c"], "T": ["t0", "t1"]},
+    "tables": {
+      "cl": {"a": "a", "b": "b", "c": "a"},
+      "p": {"a": "t0", "b": "t0", "c": "t1"},
+      "q": {"a": "t0", "b": "t1", "c": "t0"}
+    }
+  }
+}

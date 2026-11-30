@@ -64,9 +64,9 @@ kernel is untouched); `equationFindings_eq` records that it agrees with
 the walk by definition. -/
 private def equationFamily (schema : Schema) (inst : Instance.TypedInstance)
     (index : Nat) (equation : Equation) : List Finding :=
-  match equation.lhs with
-  | [] => []
-  | lead :: _ =>
+  match Check.equationLead equation with
+  | none => []
+  | some lead =>
     match schema.arrow? lead with
     | none => []
     | some arrow =>
@@ -84,8 +84,10 @@ private theorem equationFindings_eq (schema : Schema) (inst : Instance.TypedInst
 
 /-- **Equation completeness** — for every canonical equation index whose
 declaration is `schema.equations[index]`, every applicable row
-(`EquationApplies`: non-empty `lhs`, declared lead arrow, source row
-space, row inside it), and every semantic violation on that row, the
+(`EquationApplies`: a declared domain lead arrow — the first non-empty
+side's lead arrow, the empty side being the explicit identity whose
+domain comes from the other side (format 1.7) — a source row space, row
+inside it), and every semantic violation on that row, the
 exact equation finding — both composed values, that row, that index, and
 the `labelFor` status label — belongs to `Check.check schema inst`.
 Referee: `openspec/specs/kernel-checks/spec.md` ("Every declared
@@ -106,7 +108,7 @@ theorem equation_completeness (schema : Schema) (inst : Instance.TypedInstance)
          kind := .violation (.equation
            { equation := index, row := row, lhs := lhs, rhs := rhs }) } : Finding) ∈
         Check.check schema inst := by
-  obtain ⟨lead, rest, arrow, n, hlhs, harrow, hrows, hrowlt⟩ := applies
+  obtain ⟨lead, arrow, n, hlead, harrow, hrows, hrowlt⟩ := applies
   obtain ⟨lhs, rhs, hleft, hright, hne⟩ := violation
   refine ⟨lhs, rhs, hleft, hright, hne, ?_⟩
   let finding : Finding :=
@@ -122,7 +124,7 @@ theorem equation_completeness (schema : Schema) (inst : Instance.TypedInstance)
   -- so the finding is in the declaration's family, at the row's position
   have hfamily : finding ∈ equationFamily schema inst index equation := by
     unfold equationFamily
-    rw [hlhs]
+    rw [hlead]
     dsimp only
     rw [harrow]
     dsimp only

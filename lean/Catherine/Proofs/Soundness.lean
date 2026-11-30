@@ -87,9 +87,9 @@ private theorem mem_danglingFindings_iff (inst : Instance.TypedInstance)
 /-! ## Equation membership -/
 
 /-- Membership in `Check.equationFindings` is exactly the semantic
-equation witness: a declaration with a non-empty `lhs`, a declared lead
-arrow, a dense source row space, and an applicable row whose composites
-both resolve and disagree. -/
+equation witness: a declaration whose domain lead arrow (the first
+non-empty side's lead arrow) is declared, a dense source row space, and
+an applicable row whose composites both resolve and disagree. -/
 private theorem mem_equationFindings_iff (schema : Schema)
     (inst : Instance.TypedInstance) (finding : Finding) :
     finding ∈ Check.equationFindings schema inst ↔
@@ -107,10 +107,10 @@ private theorem mem_equationFindings_iff (schema : Schema)
   rw [Check.equationFindings, mem_flatten_mapIdx]
   constructor
   · rintro ⟨index, equation, hidx, hmem⟩
-    rcases hlhs : equation.lhs with _ | ⟨lead, rest⟩
-    · rw [hlhs] at hmem
+    rcases hlead : Check.equationLead equation with _ | lead
+    · rw [hlead] at hmem
       simp at hmem
-    · rw [hlhs] at hmem
+    · rw [hlead] at hmem
       dsimp only at hmem
       rcases harrow : schema.arrow? lead with _ | arrow
       · rw [harrow] at hmem
@@ -128,12 +128,12 @@ private theorem mem_equationFindings_iff (schema : Schema)
           obtain ⟨lhs, rhs, hl, hr, hne, rfl⟩ :=
             (equationFinding_eq_some_iff inst index equation row finding).mp hf
           exact ⟨index, equation, row, hidx,
-                 ⟨lead, rest, arrow, n, hlhs, harrow, hrows, hrowmem⟩,
+                 ⟨lead, arrow, n, hlead, harrow, hrows, hrowmem⟩,
                  lhs, rhs, hl, hr, hne, rfl⟩
   · rintro ⟨index, equation, row, hidx, happ, lhs, rhs, hl, hr, hne, rfl⟩
-    obtain ⟨lead, rest, arrow, n, hlhs, harrow, hrows, hrowlt⟩ := happ
+    obtain ⟨lead, arrow, n, hlead, harrow, hrows, hrowlt⟩ := happ
     refine ⟨index, equation, hidx, ?_⟩
-    rw [hlhs]
+    rw [hlead]
     simp only []
     rw [harrow]
     simp only []
@@ -691,6 +691,15 @@ projects to), or unique (two distinct apex rows with equal projections)
 and unique"; `findings`: "Pullback violation carries the square and the
 offender").
 
+Order disjunct: a declared order (canonical index) with its status label
+and one semantic verdict witness — extensiveness (a row whose resolved
+closure image loses a predicate the row satisfied), monotonicity (an
+ordered pair whose resolved images are unordered), or a Galois
+connection implication (forward or converse, over resolved cells of
+both arrows) (`kernel-checks`: the declared-order closure and
+connection verdicts; `findings`: "Order violation carries the closure
+and the offender").
+
 The unproducible variants (naturality, redundant, contradiction,
 underconstraint) are absent from the disjunction because
 `check_no_naturality`, `check_no_redundant`,
@@ -731,10 +740,15 @@ theorem soundness (schema : Schema) (inst : Instance.TypedInstance) :
         schema.pullbacks[index]? = some pullback ∧
         finding.label = labelFor pullback.status ∧
         finding.kind = .violation (.pullback w) ∧
-        PullbackWitnessSemantic schema inst pullback w) := by
+        PullbackWitnessSemantic schema inst pullback w)
+      ∨ (∃ (index : Nat) (order : Order) (w : OrderWitness),
+        schema.orders[index]? = some order ∧
+        finding.label = labelFor order.status ∧
+        finding.kind = .violation (.order w) ∧
+        OrderWitnessSemantic schema inst order w) := by
   intro finding hmem
   rw [mem_check_iff] at hmem
-  rcases hmem with h | h | h | h | h
+  rcases hmem with h | h | h | h | h | h
   · obtain ⟨arrow, table, src, htab, hcell, hnotviol, rfl⟩ :=
       (mem_danglingFindings_iff inst
         (inst.typingViolations.map fun violation =>
@@ -756,8 +770,12 @@ theorem soundness (schema : Schema) (inst : Instance.TypedInstance) :
       ⟨index, coproduct, row, injections, hidx, rfl, happ, hfail, rfl⟩))
   · obtain ⟨index, pullback, w, hidx, hlabel, hkind, hsem⟩ :=
       mem_pullbackFindings_forward schema inst h
-    exact Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨index, pullback, w, hidx, hlabel, hkind, hsem⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨index, pullback, w, hidx, hlabel, hkind, hsem⟩))))
+  · obtain ⟨index, order, w, hidx, hlabel, hkind, hsem⟩ :=
+      mem_orderFindings_forward schema inst h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨index, order, w, hidx, hlabel, hkind, hsem⟩))))
 
 /-- `check` never produces a naturality violation: the variant shape is
 defined in the taxonomy (`Catherine.Findings.NaturalityWitness`) but no
@@ -777,6 +795,7 @@ theorem check_no_naturality (schema : Schema) (inst : Instance.TypedInstance) :
     | ⟨_, _, _, _, _, _, _, _, hkind⟩
     | ⟨_, _, _, _, hkind⟩
     | ⟨_, _, _, _, _, hkind, _⟩
+    | ⟨_, _, _, _, _, hkind, _⟩
   · rw [hkind] at heq
     simp at heq
   · rw [hkind] at heq
@@ -785,6 +804,8 @@ theorem check_no_naturality (schema : Schema) (inst : Instance.TypedInstance) :
     simp at heq
   · rw [hkind] at heq
     simp at heq
+  · rw [hkind] at heq
+    cases heq
   · rw [hkind] at heq
     cases heq
 
@@ -801,6 +822,7 @@ theorem check_no_redundant (schema : Schema) (inst : Instance.TypedInstance) :
     | ⟨_, _, _, _, _, _, _, _, hkind⟩
     | ⟨_, _, _, _, hkind⟩
     | ⟨_, _, _, _, _, hkind, _⟩
+    | ⟨_, _, _, _, _, hkind, _⟩
   · rw [hkind] at heq
     cases heq
   · rw [hkind] at heq
@@ -809,6 +831,8 @@ theorem check_no_redundant (schema : Schema) (inst : Instance.TypedInstance) :
     simp at heq
   · rw [hkind] at heq
     simp at heq
+  · rw [hkind] at heq
+    cases heq
   · rw [hkind] at heq
     cases heq
 
@@ -827,6 +851,7 @@ theorem check_no_contradiction (schema : Schema)
     | ⟨_, _, _, _, _, _, _, _, hkind⟩
     | ⟨_, _, _, _, hkind⟩
     | ⟨_, _, _, _, _, hkind, _⟩
+    | ⟨_, _, _, _, _, hkind, _⟩
   · rw [hkind] at heq
     simp at heq
   · rw [hkind] at heq
@@ -835,6 +860,8 @@ theorem check_no_contradiction (schema : Schema)
     simp at heq
   · rw [hkind] at heq
     simp at heq
+  · rw [hkind] at heq
+    cases heq
   · rw [hkind] at heq
     cases heq
 
@@ -852,6 +879,7 @@ theorem check_no_underconstraint (schema : Schema)
     | ⟨_, _, _, _, _, _, _, _, hkind⟩
     | ⟨_, _, _, _, hkind⟩
     | ⟨_, _, _, _, _, hkind, _⟩
+    | ⟨_, _, _, _, _, hkind, _⟩
   · rw [hkind] at heq
     simp at heq
   · rw [hkind] at heq
@@ -860,6 +888,8 @@ theorem check_no_underconstraint (schema : Schema)
     simp at heq
   · rw [hkind] at heq
     simp at heq
+  · rw [hkind] at heq
+    cases heq
   · rw [hkind] at heq
     cases heq
 

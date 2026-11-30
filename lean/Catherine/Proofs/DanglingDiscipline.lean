@@ -465,10 +465,9 @@ private theorem mem_equationFindings (schema : Schema) (inst : Instance.TypedIns
       Check.equationFinding inst index equation row = some finding := by
   simp only [Check.equationFindings] at h
   obtain ⟨i, hi, hmem⟩ := mem_mapIdx_flatten h
-  cases hlhs : schema.equations[i].lhs with
-  | nil => rw [hlhs] at hmem; dsimp only at hmem; simp at hmem
-  | cons lead rest =>
-    rw [hlhs] at hmem
+  rcases hlead : Check.equationLead schema.equations[i] with _ | lead
+  · rw [hlead] at hmem; dsimp only at hmem; simp at hmem
+  · rw [hlead] at hmem
     dsimp only at hmem
     cases harrow : schema.arrow? lead with
     | none => rw [harrow] at hmem; dsimp only at hmem; simp at hmem
@@ -764,7 +763,7 @@ theorem dangling_discipline (schema : Schema) (raw : Instance.RawInstance) :
     obtain ⟨we, wr, wl, wr2⟩ := witness
     obtain ⟨hindex, hrow⟩ := hwit
     rw [mem_check_iff] at hcheck
-    rcases hcheck with hd | he | hk | hc | hp
+    rcases hcheck with hd | he | hk | hc | hp | ho
     · obtain ⟨entry, idx, hentry, hcell, hcont, hfind⟩ :=
         mem_danglingFindings_imp (Instance.build schema raw) _ hd
       rw [hfind] at hkind
@@ -801,11 +800,14 @@ theorem dangling_discipline (schema : Schema) (raw : Instance.RawInstance) :
         mem_pullbackFindings_shape schema (Instance.build schema raw) hp
       rw [hshape] at hkind
       cases hkind
+    · obtain ⟨w, hshape⟩ := mem_orderFindings_shape schema (Instance.build schema raw) ho
+      rw [hshape] at hkind
+      cases hkind
   unresolved_key_not_in_collision := by
     intro index key hkey row hunres finding witness hcheck hkind hwit
     obtain ⟨wk, wrows⟩ := witness
     rw [mem_check_iff] at hcheck
-    rcases hcheck with hd | he | hk | hc | hp
+    rcases hcheck with hd | he | hk | hc | hp | ho
     · obtain ⟨entry, idx, hentry, hcell, hcont, hfind⟩ :=
         mem_danglingFindings_imp (Instance.build schema raw) _ hd
       rw [hfind] at hkind
@@ -849,11 +851,14 @@ theorem dangling_discipline (schema : Schema) (raw : Instance.RawInstance) :
         mem_pullbackFindings_shape schema (Instance.build schema raw) hp
       rw [hshape] at hkind
       cases hkind
+    · obtain ⟨w, hshape⟩ := mem_orderFindings_shape schema (Instance.build schema raw) ho
+      rw [hshape] at hkind
+      cases hkind
   partial_image_suppresses_coverage := by
     intro index coproduct hcop hpartial finding witness hcheck hkind hwit
     obtain ⟨wc, wrow, winj⟩ := witness
     rw [mem_check_iff] at hcheck
-    rcases hcheck with hd | he | hk | hc | hp
+    rcases hcheck with hd | he | hk | hc | hp | ho
     · obtain ⟨entry, idx, hentry, hcell, hcont, hfind⟩ :=
         mem_danglingFindings_imp (Instance.build schema raw) _ hd
       rw [hfind] at hkind
@@ -894,6 +899,9 @@ theorem dangling_discipline (schema : Schema) (raw : Instance.RawInstance) :
         mem_pullbackFindings_shape schema (Instance.build schema raw) hp
       rw [hshape] at hkind
       cases hkind
+    · obtain ⟨w, hshape⟩ := mem_orderFindings_shape schema (Instance.build schema raw) ho
+      rw [hshape] at hkind
+      cases hkind
   complete_image_disjointness := by
     intro index coproduct row injections hcop happlies hfailure h2
     obtain ⟨nt, hnrows, hnrow⟩ := happlies
@@ -931,7 +939,7 @@ theorem dangling_discipline (schema : Schema) (raw : Instance.RawInstance) :
           (fun v => (v.arrow, v.src)) := by
       exact List.mem_map.mpr ⟨{ arrow := name, src := src, value := value }, hbuild, rfl⟩
     rw [mem_check_iff] at hcheck
-    rcases hcheck with hd | he | hk | hc | hp
+    rcases hcheck with hd | he | hk | hc | hp | ho
     · obtain ⟨entry, idx', hentry', hcell', hcont, hfind⟩ :=
         mem_danglingFindings_imp (Instance.build schema raw) _ hd
       rw [hfind] at hkind
@@ -962,6 +970,9 @@ theorem dangling_discipline (schema : Schema) (raw : Instance.RawInstance) :
       cases hkind
     · obtain ⟨_i, _pb, _w, _hdecl, _hlabel, hshape⟩ :=
         mem_pullbackFindings_shape schema (Instance.build schema raw) hp
+      rw [hshape] at hkind
+      cases hkind
+    · obtain ⟨w, hshape⟩ := mem_orderFindings_shape schema (Instance.build schema raw) ho
       rw [hshape] at hkind
       cases hkind
   carried_trichotomy := by

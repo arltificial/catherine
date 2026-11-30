@@ -91,10 +91,51 @@ structure Pullback where
   status : ConstraintStatus
   deriving Repr, DecidableEq, BEq, Inhabited
 
+/-- A declared Galois connection (format 1.9): `f ⊣ g` between the
+declaring order's object and an ordered peer — `f: A→B`, `g: B→A` —
+whose implications `f(a) ≤_B b ⟺ a ≤_A g(b)` `check` executes one
+implication at a time, each with its own witness. The parser guarantees
+both arrows declared and correctly typed and that the peer carries its
+own order entry, so the type carries no validity re-check. -/
+structure Connection where
+  peer : Ident
+  f : Ident
+  g : Ident
+  deriving Repr, DecidableEq, BEq, Inhabited
+
+/-- A declared row order (formats 1.8–1.9): a preorder on `object`'s
+rows induced by a family of arrow-agreement predicates `x ≤ y ⟺ ∀ i.
+Pᵢ(x) ⟹ Pᵢ(y)`, beside the endomorphism `closure` whose extensiveness
+and monotonicity verdicts (idempotence is an ordinary path equation)
+`check` executes. Each predicate is a non-empty list of declared arrows
+sourced at `object` sharing a target; `P(x)` holds exactly when all the
+member's cells at `x` are resolved and equal. An optional connection
+declares a Galois connection `f ⊣ g` to an ordered peer. -/
+structure Order where
+  object : Ident
+  closure : Ident
+  predicates : List (List Ident)
+  status : ConstraintStatus
+  connection : Option Connection
+  deriving Repr, DecidableEq, BEq, Inhabited
+
+/-- The canonical order comparison of one connection field of an order
+entry: `none < some`, then `(peer, f, g)` (the Rust `Order::sort_key`'s
+`Option<(&Ident, &Ident, &Ident)>`). -/
+def compareConnectionOption (a b : Option Connection) : Ordering :=
+  match a, b with
+  | none, none => .eq
+  | none, some _ => .lt
+  | some _, none => .gt
+  | some x, some y =>
+    (compare x.peer y.peer).then <|
+      (compare x.f y.f).then (compare x.g y.g)
+
 /-- The schema presentation in canonical order: `objects` sorted,
 `arrows` by name, equations by `(lhs, rhs, rationale, status)`,
 keys/coproducts by `(object, arrows, status)`, pullbacks by
-`(apex, legs, cospan, status)`. -/
+`(apex, legs, cospan, status)`, orders by
+`(object, closure, predicates, connection, status)`. -/
 structure Schema where
   objects : List Ident
   arrows : List (Ident × Arrow)
@@ -102,6 +143,7 @@ structure Schema where
   keys : List Key
   coproducts : List Coproduct
   pullbacks : List Pullback
+  orders : List Order
   deriving Repr, DecidableEq, BEq, Inhabited
 
 /-- Total arrow lookup: the arrow declared under `name`, if any. -/

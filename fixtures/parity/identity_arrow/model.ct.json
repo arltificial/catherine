@@ -1,0 +1,23 @@
+{
+  "format_version": "1.7",
+  "schema": {
+    "objects": ["Bit"],
+    "arrows": [
+      {"name": "neg", "src": "Bit", "tgt": "Bit"}
+    ],
+    "equations": [
+      {
+        "lhs": [],
+        "rhs": ["neg", "neg"],
+        "rationale": "the identity as an empty left side: neg;neg must return every row to itself (format 1.7 one-sided-empty spelling)",
+        "status": "accepted"
+      }
+    ]
+  },
+  "instance": {
+    "rows": {"Bit": ["zero", "one"]},
+    "tables": {
+      "neg": {"zero": "zero", "one": "zero"}
+    }
+  }
+}

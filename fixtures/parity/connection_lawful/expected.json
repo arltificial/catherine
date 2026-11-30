@@ -1,0 +1,17 @@
+{
+  "mirror": "the catherine connection corpus entry for the lean-kernel parity oracle — a format 1.9 lawful connection: `f` and `g` are mutual inverses and both families hold at every row, so both orders are total, both implications hold over every row pair, and the unit/counit triangle equations hold; the run is silent",
+  "route": "parse",
+  "typing_violations": [],
+  "dangling": [],
+  "tables": {
+    "f": [0, 1],
+    "g": [0, 1],
+    "cl_a": [0, 1],
+    "cl_b": [0, 1],
+    "pa1": [0, 0],
+    "pa2": [0, 0],
+    "pb1": [0, 0],
+    "pb2": [0, 0]
+  },
+  "outcomes": []
+}

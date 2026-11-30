@@ -8,8 +8,8 @@ labels, and the total order used to sort reported findings
 (`openspec/specs/findings`).
 
 ## Responsibilities: define the witness structs, the untagged
-violation-witness union (equation, key, naturality, coproduct, pullback —
-the naturality shape is defined and never produced by `check`), the five
+violation-witness union (equation, key, naturality, coproduct, pullback,
+order — the naturality shape is defined and never produced by `check`), the five
 finding kinds in declaration order, `Finding {label, kind}`, the total
 `Ord` instance (kind declaration order → witness ids → label last), and
 `labelFor : ConstraintStatus → EpistemicLabel` (accepted → executed,
@@ -112,15 +112,65 @@ inductive PullbackWitness
   | unique (w : PullbackUniqueWitness)
   deriving Repr, DecidableEq, BEq, Inhabited
 
+/-- An order's extensiveness failure: one row whose closure image lost a
+predicate the row satisfied (format 1.8). -/
+structure OrderExtensiveWitness where
+  order : Nat
+  closure : Ident
+  row : RowId
+  predicate : List Ident
+  image : RowId
+  deriving Repr, DecidableEq, BEq, Inhabited
+
+/-- An order's monotonicity failure: an ordered pair whose closure images
+are unordered (format 1.8). -/
+structure OrderMonotoneWitness where
+  order : Nat
+  closure : Ident
+  rows : RowId × RowId
+  images : RowId × RowId
+  deriving Repr, DecidableEq, BEq, Inhabited
+
+/-- One declared Galois connection's failed implication (format 1.9): the
+declaring order, the two arrows, the offending row pair, and both
+images. The forward and converse arms carry identical fields — the tag,
+not disjointness, keeps the encoding unambiguous (the Rust witness is
+tagged `implication`). -/
+structure ConnectionImplicationWitness where
+  order : Nat
+  f : Ident
+  g : Ident
+  a : RowId
+  b : RowId
+  f_a : RowId
+  g_b : RowId
+  deriving Repr, DecidableEq, BEq, Inhabited
+
+/-- The tagged connection-witness union; arm order is the Rust enum order
+(forward, converse). -/
+inductive ConnectionWitness
+  | forward (w : ConnectionImplicationWitness)
+  | converse (w : ConnectionImplicationWitness)
+  deriving Repr, DecidableEq, BEq, Inhabited
+
+/-- The order witness union (formats 1.8–1.9); variant order is the Rust
+enum order (extensive, monotone, connection). -/
+inductive OrderWitness
+  | extensive (w : OrderExtensiveWitness)
+  | monotone (w : OrderMonotoneWitness)
+  | connection (w : ConnectionWitness)
+  deriving Repr, DecidableEq, BEq, Inhabited
+
 /-- The untagged violation witness union; variant order is the taxonomy's
 kind-internal order (equations before keys before naturality before
-coproducts before pullbacks). -/
+coproducts before pullbacks before orders). -/
 inductive ViolationWitness
   | equation (w : EquationWitness)
   | key (w : KeyWitness)
   | naturality (w : NaturalityWitness)
   | coproduct (w : CoproductWitness)
   | pullback (w : PullbackWitness)
+  | order (w : OrderWitness)
   deriving Repr, DecidableEq, BEq, Inhabited
 
 /-- An arrow cell that holds no row, naming the arrow and the source row
@@ -260,6 +310,79 @@ def comparePullbackWitness (a b : PullbackWitness) : Ordering :=
 instance : Ord PullbackWitness :=
   ⟨comparePullbackWitness⟩
 
+/-- Extensive witness comparison: order index, closure, row, the lost
+predicate, then the image (the Rust struct's declaration order). -/
+def compareOrderExtensiveWitness (a b : OrderExtensiveWitness) : Ordering :=
+  (compare a.order b.order).then <|
+    (compare a.closure b.closure).then <|
+      (compare a.row b.row).then <|
+        (compare a.predicate b.predicate).then (compare a.image b.image)
+
+instance : Ord OrderExtensiveWitness :=
+  ⟨compareOrderExtensiveWitness⟩
+
+/-- Monotone witness comparison: order index, closure, the ordered pair,
+then the images (the Rust struct's declaration order). -/
+def compareOrderMonotoneWitness (a b : OrderMonotoneWitness) : Ordering :=
+  (compare a.order b.order).then <|
+    (compare a.closure b.closure).then <|
+      (compare a.rows.1 b.rows.1).then <|
+        (compare a.rows.2 b.rows.2).then <|
+          (compare a.images.1 b.images.1).then (compare a.images.2 b.images.2)
+
+instance : Ord OrderMonotoneWitness :=
+  ⟨compareOrderMonotoneWitness⟩
+
+/-- The connection arm's rank (Rust enum order: forward, converse). -/
+def ConnectionWitness.rank : ConnectionWitness → Nat
+  | .forward _ => 0
+  | .converse _ => 1
+
+/-- The connection implication's field-wise comparison, declaration
+order. -/
+def compareConnectionImplicationWitness (a b : ConnectionImplicationWitness) :
+    Ordering :=
+  (compare a.order b.order).then <|
+    (compare a.f b.f).then <|
+      (compare a.g b.g).then <|
+        (compare a.a b.a).then <|
+          (compare a.b b.b).then <|
+            (compare a.f_a b.f_a).then (compare a.g_b b.g_b)
+
+instance : Ord ConnectionImplicationWitness :=
+  ⟨compareConnectionImplicationWitness⟩
+
+/-- Connection witness comparison: arm order, then the implication's
+fields. -/
+def compareConnectionWitness (a b : ConnectionWitness) : Ordering :=
+  (compare a.rank b.rank).then <|
+    match a, b with
+    | .forward x, .forward y => compare x y
+    | .converse x, .converse y => compare x y
+    | _, _ => .eq
+
+instance : Ord ConnectionWitness :=
+  ⟨compareConnectionWitness⟩
+
+/-- The order witness variant's rank (Rust enum order: extensive,
+monotone, connection). -/
+def OrderWitness.rank : OrderWitness → Nat
+  | .extensive _ => 0
+  | .monotone _ => 1
+  | .connection _ => 2
+
+/-- Order witness comparison: variant order, then the witness ids. -/
+def compareOrderWitness (a b : OrderWitness) : Ordering :=
+  (compare a.rank b.rank).then <|
+    match a, b with
+    | .extensive x, .extensive y => compare x y
+    | .monotone x, .monotone y => compare x y
+    | .connection x, .connection y => compare x y
+    | _, _ => .eq
+
+instance : Ord OrderWitness :=
+  ⟨compareOrderWitness⟩
+
 /-- The violation variant's rank (declaration order). -/
 def ViolationWitness.rank : ViolationWitness → Nat
   | .equation _ => 0
@@ -267,6 +390,7 @@ def ViolationWitness.rank : ViolationWitness → Nat
   | .naturality _ => 2
   | .coproduct _ => 3
   | .pullback _ => 4
+  | .order _ => 5
 
 /-- Violation witness comparison: variant order, then the witness ids. -/
 def compareViolationWitness (a b : ViolationWitness) : Ordering :=
@@ -277,6 +401,7 @@ def compareViolationWitness (a b : ViolationWitness) : Ordering :=
     | .naturality x, .naturality y => compare x y
     | .coproduct x, .coproduct y => compare x y
     | .pullback x, .pullback y => compare x y
+    | .order x, .order y => compare x y
     | _, _ => .eq
 
 instance : Ord ViolationWitness :=

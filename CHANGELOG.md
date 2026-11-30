@@ -53,6 +53,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   neither baseline; its residual value is workflow (source-attributed
   witnesses, load-time refusals), not detection. Negative control:
   silent, as required. CT framing demoted on this corpus.
+- Lean assurance twin extended to formats 1.7–1.9
+  (`extend-lean-twin-format19`): the mirror carries the one-sided-empty
+  equation domain (an empty-lhs equation now executes, the twin's only
+  parity divergence class), `schema.orders` + `connection` with their
+  exact finding kinds and witness shapes, and the soundness statement
+  extended to the order variant (completeness documented out-of-scope,
+  the keys/coproduct precedent). Parity corpus 191 → 198 checkable
+  documents (7 new), 0 divergences, 0 build mismatches, axiom audit
+  clean.
 
 ### Changed
 

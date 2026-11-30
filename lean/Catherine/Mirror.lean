@@ -116,6 +116,13 @@ private def pullbackCompare (a b : Pullback) : Ordering :=
     (compare a.legs b.legs).then <|
       (compare a.cospan b.cospan).then (compare a.status.asString b.status.asString)
 
+private def orderCompare (a b : Order) : Ordering :=
+  (compare a.object b.object).then <|
+    (compare a.closure b.closure).then <|
+      (compare a.predicates b.predicates).then <|
+        compareConnectionOption a.connection b.connection |>.then
+          (compare a.status.asString b.status.asString)
+
 /-! ## Projection of a document -/
 
 /-- One object's dense row-name → row-id map, in sorted-name order. -/
@@ -159,6 +166,28 @@ private def pullbacksOf (schemaNode : Json) : Except String (List Pullback) := d
     let status ← statusOf node
     pure { apex := apex, legs := legs, cospan := cospan, status := status }
   pure (pullbacks.mergeSort (fun a b => pullbackCompare a b != .gt))
+
+private def connectionOf (node : Json) : Except String (Option Connection) := do
+  match node.getObjValD "connection" with
+  | .null => pure none
+  | value => do
+    let peer ← fieldStr value "peer"
+    let f ← fieldStr value "f"
+    let g ← fieldStr value "g"
+    pure (some { peer := peer, f := f, g := g })
+
+private def ordersOf (schemaNode : Json) : Except String (List Order) := do
+  let nodes ← optionalArrayField schemaNode "orders"
+  let orders ← nodes.toList.mapM fun node => do
+    let object ← fieldStr node "object"
+    let closure ← fieldStr node "closure"
+    let predicateNodes ← optionalArrayField node "predicates"
+    let predicates ← predicateNodes.toList.mapM stringsOf
+    let status ← statusOf node
+    let connection ← connectionOf node
+    pure { object := object, closure := closure, predicates := predicates
+           status := status, connection := connection }
+  pure (orders.mergeSort (fun a b => orderCompare a b != .gt))
 
 /-- Per-object dense row counts and row-name indexes, in sorted object
 order. -/
@@ -246,6 +275,7 @@ def projectDocument (fixture : String) (doc : Json) : Except String MirrorDoc :=
     let keys ← keysOf schemaNode
     let coproducts ← coproductsOf schemaNode
     let pullbacks ← pullbacksOf schemaNode
+    let orders ← ordersOf schemaNode
     let instNode := doc.getObjValD "instance"
     let (counts, index) ← rowsOf instNode objects
     let values ← valuesOf instNode arrows index
@@ -257,7 +287,8 @@ def projectDocument (fixture : String) (doc : Json) : Except String MirrorDoc :=
             equations := equations
             keys := keys
             coproducts := coproducts
-            pullbacks := pullbacks }
+            pullbacks := pullbacks
+            orders := orders }
         raw := { rows := counts, values := values } }
   projected.mapError fun error => s!"{fixture}: {error}"
 
@@ -308,6 +339,23 @@ private def pullbacksJson (pullbacks : List Pullback) : Json :=
       , ("cospan", pathJson pullback.cospan)
       , ("status", Json.str pullback.status.asString) ]).toArray
 
+private def connectionJson (connection : Option Connection) : List (String × Json) :=
+  match connection with
+  | none => []
+  | some connection =>
+    [ ("connection", Json.mkObj
+        [ ("peer", Json.str connection.peer)
+        , ("f", Json.str connection.f)
+        , ("g", Json.str connection.g) ]) ]
+
+private def ordersJson (orders : List Order) : Json :=
+  .arr <| (orders.map fun order =>
+    Json.mkObj
+      ([ ("object", Json.str order.object)
+       , ("closure", Json.str order.closure)
+       , ("predicates", .arr <| (order.predicates.map pathJson).toArray)
+       , ("status", Json.str order.status.asString) ] ++ connectionJson order.connection)).toArray
+
 /-- The mirror JSON of one projected document (also `--emit-mirror`'s
 file body). -/
 def toJson (doc : MirrorDoc) : Json :=
@@ -320,7 +368,8 @@ def toJson (doc : MirrorDoc) : Json :=
           , ("equations", equationsJson doc.schema.equations)
           , ("keys", keysJson doc.schema.keys)
           , ("coproducts", coproductsJson doc.schema.coproducts)
-          , ("pullbacks", pullbacksJson doc.schema.pullbacks) ])
+          , ("pullbacks", pullbacksJson doc.schema.pullbacks)
+          , ("orders", ordersJson doc.schema.orders) ])
     , ("instance",
         Json.mkObj
           [ ("rows", Json.mkObj (doc.raw.rows.map fun (object, count) => (object, Json.num count)))
@@ -371,6 +420,28 @@ private def decodePullbacks (schemaNode : Json) : Except String (List Pullback) 
     let status ← statusOf node
     pure { apex := apex, legs := legs, cospan := cospan, status := status }
 
+private def decodeConnection (node : Json) : Except String (Option Connection) := do
+  match node.getObjValD "connection" with
+  | .null => pure none
+  | value => do
+    let peer ← fieldStr value "peer"
+    let f ← fieldStr value "f"
+    let g ← fieldStr value "g"
+    pure (some { peer := peer, f := f, g := g })
+
+private def decodeOrders (schemaNode : Json) : Except String (List Order) := do
+  let nodes ← optionalArrayField schemaNode "orders"
+  let orders ← nodes.toList.mapM fun node => do
+    let object ← fieldStr node "object"
+    let closure ← fieldStr node "closure"
+    let predicates ← optionalArrayField node "predicates"
+    let predicates ← predicates.toList.mapM stringsOf
+    let status ← statusOf node
+    let connection ← decodeConnection node
+    pure { object := object, closure := closure, predicates := predicates
+           status := status, connection := connection }
+  pure (orders.mergeSort (fun a b => orderCompare a b != .gt))
+
 private def decodeCells (json : Json) : Except String (List (Option RowId)) := do
   let cells ← json.getArr?
   cells.toList.mapM fun cell =>
@@ -390,6 +461,7 @@ def decodeMirror (json : Json) : Except String MirrorDoc := do
   let keys ← decodeKeys schemaNode
   let coproducts ← decodeCoproducts schemaNode
   let pullbacks ← decodePullbacks schemaNode
+  let orders ← decodeOrders schemaNode
   let instNode ← json.getObjVal? "instance"
   let rowsNode ← (← instNode.getObjVal? "rows").getObj?
   let rows ← rowsNode.toList.mapM fun entry => do
@@ -407,7 +479,8 @@ def decodeMirror (json : Json) : Except String MirrorDoc := do
           equations := equations
           keys := keys
           coproducts := coproducts
-          pullbacks := pullbacks }
+          pullbacks := pullbacks
+          orders := orders }
       raw := { rows := rows, values := values } }
 
 end Mirror

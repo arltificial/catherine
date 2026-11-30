@@ -74,15 +74,16 @@ def EquationViolation (inst : Instance.TypedInstance) (equation : Equation)
     EvalPath.compose inst equation.rhs row = some rhs ∧
     lhs ≠ rhs
 
-/-- A row is applicable to an equation when the equation's `lhs` is
-non-empty, its lead arrow is declared, the lead arrow's source object has
-a dense row space in the instance, and `row` lies inside it. This is the
-exact guard `Check.equationFindings` applies before running the two
-composites. -/
+/-- A row is applicable to an equation when the equation's domain lead
+arrow (the first non-empty side's lead arrow — an empty side is the
+explicit identity and takes its domain from the other side, format 1.7)
+is declared, the lead arrow's source object has a dense row space in
+the instance, and `row` lies inside it. This is the exact guard
+`Check.equationFindings` applies before running the two composites. -/
 def EquationApplies (schema : Schema) (inst : Instance.TypedInstance)
     (equation : Equation) (row : RowId) : Prop :=
-  ∃ lead rest arrow n,
-    equation.lhs = lead :: rest ∧
+  ∃ lead arrow n,
+    Check.equationLead equation = some lead ∧
     schema.arrow? lead = some arrow ∧
     Schema.rowCount? inst.rows arrow.src = some n ∧
     row < n
@@ -114,7 +115,7 @@ theorem contains_eq_false_iff_not_mem {α : Type} [BEq α] [LawfulBEq α]
   rw [← List.contains_iff_mem]
   cases h : l.contains a <;> simp_all
 
-/-- Membership in `check` unfolds to membership in one of the five
+/-- Membership in `check` unfolds to membership in one of the six
 finding families; the taxonomy sort only permutes, it never invents. -/
 @[simp] theorem mem_check_iff (schema : Schema) (inst : Instance.TypedInstance)
     (finding : Finding) :
@@ -125,7 +126,8 @@ finding families; the taxonomy sort only permutes, it never invents. -/
       finding ∈ Check.equationFindings schema inst ∨
       finding ∈ Check.keyFindings schema inst ∨
       finding ∈ Check.coproductFindings schema inst ∨
-      finding ∈ Check.pullbackFindings schema inst := by
+      finding ∈ Check.pullbackFindings schema inst ∨
+      finding ∈ Check.orderFindings schema inst := by
   simp [Check.check, List.mem_append, or_assoc, or_left_comm, or_comm]
 
 /-- One equation's finding on one row, characterized semantically: it
@@ -390,6 +392,81 @@ def RawCells (raw : Instance.RawInstance) (name : Ident) : List (Option RowId) :
 def RawCell (raw : Instance.RawInstance) (name : Ident)
     (idx : Nat) : Option RowId :=
   (RawCells raw name)[idx]?.join
+
+/-! ## Semantic orders (kernel-checks: the declared-order closure and
+connection verdicts, formats 1.8-1.9) -/
+
+/-- The point-free family order `x ≤ y`: every predicate `x` satisfies,
+`y` does too (`Check.Fiber.ordered`'s semantic reading). -/
+def FamilyOrdered (inst : Instance.TypedInstance)
+    (predicates : List (List Ident)) (x y : RowId) : Prop :=
+  ∀ member : List Ident, member ∈ predicates →
+    Check.memberHolds inst member x → Check.memberHolds inst member y
+
+/-- A declared order's extensiveness failure on one row: the order
+resolves to a walk, the row's closure image resolves to `image`, and the
+image loses a predicate the row satisfied. This is the semantic reading
+of one `OrderWitness.extensive` arm. -/
+def OrderExtensiveFailure (inst : Instance.TypedInstance) (order : Order)
+    (row : RowId) (predicate : List Ident) (image : RowId) : Prop :=
+  ∃ walk,
+    Check.walkOf inst order = some walk ∧
+    Check.Walk.image walk row = some image ∧
+    predicate ∈ order.predicates ∧
+    Check.memberHolds inst predicate row ∧
+    Check.memberHolds inst predicate image = false
+
+/-- A declared order's monotonicity failure on one ordered pair: both
+images resolve and are unordered under the family while the pair is
+ordered. The semantic reading of one `OrderWitness.monotone` arm. -/
+def OrderMonotoneFailure (inst : Instance.TypedInstance) (order : Order)
+    (x y clx cly : RowId) : Prop :=
+  ∃ walk,
+    Check.walkOf inst order = some walk ∧
+    Check.Walk.image walk x = some clx ∧
+    Check.Walk.image walk y = some cly ∧
+    Check.Walk.ordered walk x y = true ∧
+    Check.Walk.ordered walk clx cly = false
+
+/-- A declared Galois connection's failed implication on one row pair
+(`f(a) ≤_B b` against `a ≤_A g(b)`): both sides' fibers compile, both
+arrows' cells at the pair resolve, and exactly the named side's
+implication is violated — `forward` names `f(a) ≤_B b ∧ a ≰_A g(b)`,
+`converse` the mirror. The peer order is quantified existentially (the
+witness names the arrows, not the peer entry). The semantic reading of
+one `OrderWitness.connection` arm. -/
+def ConnectionImplicationFailure (schema : Schema)
+    (inst : Instance.TypedInstance) (order : Order)
+    (f g : Ident) (forward : Bool) (a b f_a g_b : RowId) : Prop :=
+  ∃ fiberA fiberB fTable gTable,
+    Check.fiberOf inst order.object order.predicates = some fiberA ∧
+    (∃ peer, peer ∈ schema.orders ∧
+      Check.fiberOf inst peer.object peer.predicates = some fiberB) ∧
+    Check.tableOf inst f = some fTable ∧
+    Check.tableOf inst g = some gTable ∧
+    fTable[a]? = some (some f_a) ∧
+    gTable[b]? = some (some g_b) ∧
+    ((forward ∧
+        Check.Fiber.ordered fiberB f_a b = true ∧
+        Check.Fiber.ordered fiberA a g_b = false)
+      ∨ (forward = false ∧
+        Check.Fiber.ordered fiberA a g_b = true ∧
+        Check.Fiber.ordered fiberB f_a b = false))
+
+/-- The semantic reading of one order witness arm. -/
+def OrderWitnessSemantic (schema : Schema) (inst : Instance.TypedInstance)
+    (order : Order) : OrderWitness → Prop
+  | .extensive w =>
+      OrderExtensiveFailure inst order w.row w.predicate w.image
+  | .monotone w =>
+      OrderMonotoneFailure inst order w.rows.1 w.rows.2 w.images.1 w.images.2
+  | .connection (.forward w) =>
+      ConnectionImplicationFailure schema inst order w.f w.g true
+        w.a w.b w.f_a w.g_b
+  | .connection (.converse w) =>
+      ConnectionImplicationFailure schema inst order w.f w.g false
+        w.a w.b w.f_a w.g_b
+
 
 end Proofs
 end Catherine

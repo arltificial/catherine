@@ -1,0 +1,14 @@
+{
+  "mirror": "the catherine orders corpus entry for the lean-kernel parity oracle — a format 1.9 NON-closed row: the agreement predicate [p, q] holds at s0 (its image cl(s0) = s1 loses it), so extensiveness fails exactly once naming the closure, the row, the lost predicate, and both sides",
+  "route": "parse",
+  "typing_violations": [],
+  "dangling": [],
+  "tables": {
+    "cl": [1, 1],
+    "p": [0, 1],
+    "q": [0, 0]
+  },
+  "outcomes": [
+    {"kind": "violation", "order": 0, "closure": "cl", "row": 0, "predicate": ["p", "q"], "image": 1}
+  ]
+}

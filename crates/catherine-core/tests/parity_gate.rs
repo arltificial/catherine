@@ -30,6 +30,8 @@
 //! instead.
 
 mod common;
+#[path = "parity_gate/witnesses.rs"]
+mod witnesses;
 
 use common::load_presentation;
 

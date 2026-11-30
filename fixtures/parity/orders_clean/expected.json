@@ -1,0 +1,12 @@
+{
+  "mirror": "the catherine orders corpus entry for the lean-kernel parity oracle — a format 1.9 closed set: the agreement predicate [p, q] holds at every S row and the closure is the identity, so the family order is total, every image stays closed, and the order verdicts are silent",
+  "route": "parse",
+  "typing_violations": [],
+  "dangling": [],
+  "tables": {
+    "cl": [0, 1],
+    "p": [0, 0],
+    "q": [0, 0]
+  },
+  "outcomes": []
+}

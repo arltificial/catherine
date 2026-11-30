@@ -1,0 +1,14 @@
+{
+  "mirror": "the catherine orders corpus entry for the lean-kernel parity oracle — a format 1.9 monotonicity violation: the predicate [p, q] holds only at `a`, so `c ≤ b` holds (the predicate is false at both) while the images `cl(c) = a` and `cl(b) = b` are unordered (`a ≰ b`); extensiveness stays silent because the closure is extensive",
+  "route": "parse",
+  "typing_violations": [],
+  "dangling": [],
+  "tables": {
+    "cl": [0, 1, 0],
+    "p": [0, 0, 1],
+    "q": [0, 1, 0]
+  },
+  "outcomes": [
+    {"kind": "violation", "order": 0, "closure": "cl", "rows": [2, 1], "images": [0, 1]}
+  ]
+}

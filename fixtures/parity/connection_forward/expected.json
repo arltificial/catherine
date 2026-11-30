@@ -1,0 +1,19 @@
+{
+  "mirror": "the catherine connection corpus entry for the lean-kernel parity oracle — a format 1.9 forward-implication violation: `pa` holds at a0 only while `pb` holds at every B row, so f(a0) ≤_B b1 holds but a0 ≰_A g(b1) = a1; exactly one forward finding, the converse never reported",
+  "route": "parse",
+  "typing_violations": [],
+  "dangling": [],
+  "tables": {
+    "f": [0, 1],
+    "g": [0, 1],
+    "cl_a": [0, 1],
+    "cl_b": [0, 1],
+    "pa1": [0, 1],
+    "pa2": [0, 0],
+    "pb1": [0, 0],
+    "pb2": [0, 0]
+  },
+  "outcomes": [
+    {"kind": "violation", "implication": "forward", "order": 0, "f": "f", "g": "g", "a": 0, "b": 1, "f_a": 0, "g_b": 1}
+  ]
+}
