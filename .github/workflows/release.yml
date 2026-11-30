@@ -172,7 +172,12 @@ jobs:
       contents: read
     timeout-minutes: 30
     steps:
+      # The expressibility gate verifies a closed row's fixing commit with
+      # `git cat-file -e <hash>^{commit}` — a shallow clone cannot resolve
+      # history, so the gate needs the full log (catherine-8f4 follow-up).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
       - name: Install Rust stable (rustup) + fmt/clippy components
         run: |

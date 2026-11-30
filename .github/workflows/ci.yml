@@ -18,7 +18,12 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
+      # The expressibility gate verifies a closed row's fixing commit with
+      # `git cat-file -e <hash>^{commit}` — a shallow clone cannot resolve
+      # history, so the CI gate needs the full log (catherine-8f4 follow-up).
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Rust stable (rustup) + fmt/clippy components
         run: |
