@@ -40,6 +40,7 @@ mod envelope;
 mod errors;
 mod migrate;
 mod order;
+mod pullback;
 mod rules;
 mod text;
 
@@ -70,15 +71,15 @@ pub use crate::render::rules::{render_rules, rules_envelope, RuleScopeView, Rule
 use catherine_core::findings::{
     CoproductWitness, DanglingWitness, DomainQuestion, EquationWitness, Finding, FindingKind,
     GranularityCase, GranularityWitness, KeyWitness, MigrationNaturalityWitness, NaturalityWitness,
-    PullbackWitness, UnderconstraintWitness, ViolationWitness,
+    UnderconstraintWitness, ViolationWitness,
 };
-use catherine_core::model::{Ident, Pullback, RowId, Schema};
+use catherine_core::model::{Equation, Ident, Path, RowId, Schema};
 
 /// The public surface keeps the stable `render::path_string` path.
 pub use self::text::path_string;
 pub(crate) use self::text::side_string;
 use self::text::{
-    arrow_list, arrows_string, label_suffix, naturality_value, path_codomain, path_domain, row_at,
+    arrows_string, label_suffix, naturality_value, path_codomain, path_domain, row_at,
 };
 
 /// The CLI version carried in every envelope's `cli_version`.
@@ -178,7 +179,9 @@ fn render_violation(w: &ViolationWitness, schema: &Schema, label: &str) -> Vec<S
             render_naturality_violation(witness, schema, label)
         }
         ViolationWitness::Coproduct(witness) => render_coproduct_violation(witness, schema, label),
-        ViolationWitness::Pullback(witness) => render_pullback_violation(witness, schema, label),
+        ViolationWitness::Pullback(witness) => {
+            pullback::render_pullback_violation(witness, schema, label)
+        }
         ViolationWitness::Order(witness) => order::render_order_violation(witness, schema, label),
         // Interim honest arm so the binary builds for every suite while
         // the `add-migration-naturality` render polish lands: the head
@@ -249,74 +252,6 @@ fn render_coproduct_violation(w: &CoproductWitness, schema: &Schema, label: &str
     vec![head, detail]
 }
 
-/// The pullback violation block: the declaration's canonical index, its
-/// apex and arrow lists, then the verdict's offender — the apex row and
-/// both composed values (commutes), the uncovered fiber pair (covers),
-/// or the two apex rows projecting to one pair (unique). The objects on
-/// the witness line come from the declaration's apex and its cospan
-/// arrows, so a kernel-emitted witness always spells `Object#n`; a
-/// programmatically assembled witness whose declaration is missing falls
-/// back to bare row numbers.
-fn render_pullback_violation(w: &PullbackWitness, schema: &Schema, label: &str) -> Vec<String> {
-    let pullback = schema.pullbacks.get(w.pullback());
-    let head = match pullback {
-        Some(pullback) => format!(
-            "violation: pullback-{} {}({} → {}){}",
-            w.pullback(),
-            pullback.apex.0,
-            arrow_list(&pullback.legs),
-            arrow_list(&pullback.cospan),
-            label
-        ),
-        None => format!("violation: pullback-{}{}", w.pullback(), label),
-    };
-    vec![head, pullback_detail(w, pullback, schema)]
-}
-
-/// The pullback witness line: one shape per verdict, over the object
-/// names the declaration supplies.
-fn pullback_detail(w: &PullbackWitness, pullback: Option<&Pullback>, schema: &Schema) -> String {
-    let apex = pullback.map(|pullback| pullback.apex.0.as_str());
-    let (a, c_left) = cospan_ends(schema, pullback, 0);
-    let (b, c_right) = cospan_ends(schema, pullback, 1);
-    let c = c_left.or(c_right);
-    match w {
-        PullbackWitness::Commutes { row, lhs, rhs, .. } => format!(
-            "  at row {}: lhs={} rhs={}",
-            row_at(apex, *row),
-            row_at(c, *lhs),
-            row_at(c, *rhs),
-        ),
-        PullbackWitness::Covers { pair, .. } => format!(
-            "  uncovered pair {}, {}",
-            row_at(a, pair[0]),
-            row_at(b, pair[1])
-        ),
-        PullbackWitness::Unique { rows, .. } => format!(
-            "  at rows {}, {}: both project to one pair",
-            row_at(apex, rows[0]),
-            row_at(apex, rows[1])
-        ),
-    }
-}
-
-/// The `index`-th cospan arrow's source and target objects, read from the
-/// declaration and the schema; absent when either lookup fails (the
-/// totality fallback).
-fn cospan_ends<'a>(
-    schema: &'a Schema,
-    pullback: Option<&Pullback>,
-    index: usize,
-) -> (Option<&'a str>, Option<&'a str>) {
-    let arrow = pullback
-        .and_then(|pullback| pullback.cospan.get(index))
-        .and_then(|name| schema.arrows.get(name));
-    match arrow {
-        Some(arrow) => (Some(arrow.src.0.as_str()), Some(arrow.tgt.0.as_str())),
-        None => (None, None),
-    }
-}
-
 /// The naturality violation block: the arrow, the source row, and both
 /// composed values in the transcript's `Object#n` spelling (the §5
 /// `at row …: lhs=… rhs=…` line).
@@ -344,8 +279,8 @@ fn render_equation_violation(w: &EquationWitness, schema: &Schema, label: &str) 
         Some(eq) => format!(
             "violation: eq-{} {} ≠ {}{}",
             w.equation,
-            path_string(&eq.lhs),
-            path_string(&eq.rhs),
+            side_string(&eq.lhs, &eq.rhs, &schema.arrows),
+            side_string(&eq.rhs, &eq.lhs, &schema.arrows),
             label
         ),
         None => format!("violation: eq-{}{}", w.equation, label),
@@ -353,13 +288,15 @@ fn render_equation_violation(w: &EquationWitness, schema: &Schema, label: &str) 
     let row_line = match equation {
         Some(eq) => format!(
             "  at row {}: lhs={} rhs={}",
-            row_at(path_domain(schema, &eq.lhs), w.row),
-            row_at(path_codomain(schema, &eq.lhs), w.lhs),
-            row_at(path_codomain(schema, &eq.rhs), w.rhs),
+            row_at(
+                path_domain(schema, &eq.lhs).or_else(|| path_domain(schema, &eq.rhs)),
+                w.row
+            ),
+            row_at(value_object(&eq.lhs, &eq.rhs), w.lhs),
+            row_at(value_object(&eq.rhs, &eq.lhs), w.rhs),
         ),
         None => format!("  at row {}: lhs={} rhs={}", w.row.0, w.lhs.0, w.rhs.0),
-    };
-    vec![head, row_line]
+    }
 }
 
 /// The §5 key-violation block: the key's canonical index, its object and

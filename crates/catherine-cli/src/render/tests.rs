@@ -52,14 +52,20 @@ fn bowling_arrows() -> BTreeMap<Ident, Arrow> {
     arrows
 }
 
+/// The staff side of the canonical equation: the two-arrow path from
+/// the assignment to the shared unit.
+fn staff_side() -> Path {
+    Path(vec![
+        Ident("staff_unit".to_string()),
+        Ident("assigned_staff".to_string()),
+    ])
+}
+
 /// The one canonical equation: a row's staff and its equipment land in
 /// the same unit.
 fn bowling_equation() -> Equation {
     Equation {
-        lhs: Path(vec![
-            Ident("staff_unit".to_string()),
-            Ident("assigned_staff".to_string()),
-        ]),
+        lhs: staff_side(),
         rhs: Path(vec![
             Ident("equipment_unit".to_string()),
             Ident("assigned_item".to_string()),

@@ -26,19 +26,19 @@ repo, no remote — hence vendored here).
 
   #+begin_example
   violation: eq-0 abstract∘realize ≠ id_Impl
-    at row Impl#2: lhs=Impl#3 rhs=2
+    at row Impl#2: lhs=Impl#3 rhs=Impl#2
   violation: eq-1 abstract∘realize∘impl_core ≠ impl_core
     at row Impl#2: lhs=ImplCore#4 rhs=ImplCore#1
   violation: eq-3 exercise∘witness ≠ id_Suite
-    at row Suite#1: lhs=Suite#4 rhs=1
+    at row Suite#1: lhs=Suite#4 rhs=Suite#1
   violation: eq-4 exercise∘witness∘test_core ≠ test_core
     at row Suite#1: lhs=SuiteCore#4 rhs=SuiteCore#1
   violation: eq-5 realize∘abstract ≠ id_Spec
-    at row Spec#1: lhs=Spec#4 rhs=1
+    at row Spec#1: lhs=Spec#4 rhs=Spec#1
   violation: eq-6 realize∘abstract∘spec_core ≠ spec_core
     at row Spec#1: lhs=SpecCore#4 rhs=SpecCore#1
   violation: eq-8 witness∘exercise ≠ id_Impl
-    at row Impl#2: lhs=Impl#3 rhs=2
+    at row Impl#2: lhs=Impl#3 rhs=Impl#2
   violation: eq-9 witness∘exercise∘impl_core ≠ impl_core
     at row Impl#2: lhs=ImplCore#4 rhs=ImplCore#1
   #+end_example
