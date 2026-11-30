@@ -7,7 +7,7 @@
 //! finding-specific wording (the per-kind renderers own that).
 
 use catherine_core::findings::EpistemicLabel;
-use catherine_core::model::{Ident, Path, RowId, Schema};
+use catherine_core::model::{Arrow, Ident, Path, RowId, Schema};
 
 /// A composed naturality value as the transcript spells it: `Object#n`
 /// when resolved, `unresolved` when the composition has no value.
@@ -33,6 +33,27 @@ pub(super) fn label_suffix(label: EpistemicLabel) -> String {
 /// order joined with `∘`.
 pub fn path_string(path: &Path) -> String {
     arrows_string(&path.0)
+}
+
+/// One equation side as the human line spells it: a non-empty path as
+/// its composition; the empty path — the explicit identity (openspec
+/// change `add-identity-arrows`) — as `id_<object>` where the object is
+/// the counterpart side's source, bare `id` when no counterpart is
+/// derivable (totality; unreachable in rendered output).
+pub(crate) fn side_string(
+    path: &Path,
+    counterpart: &Path,
+    arrows: &std::collections::BTreeMap<Ident, Arrow>,
+) -> String {
+    if !path.0.is_empty() {
+        return path_string(path);
+    }
+    counterpart
+        .0
+        .first()
+        .and_then(|lead| arrows.get(lead))
+        .map(|arrow| format!("id_{}", arrow.src.0))
+        .unwrap_or_else(|| "id".to_string())
 }
 
 /// An arrow sequence as the transcript spells it: names joined with `∘`.

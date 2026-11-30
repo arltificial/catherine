@@ -71,6 +71,7 @@ use catherine_core::model::{Ident, Pullback, RowId, Schema};
 
 /// The public surface keeps the stable `render::path_string` path.
 pub use self::text::path_string;
+pub(crate) use self::text::side_string;
 use self::text::{
     arrow_list, arrows_string, label_suffix, naturality_value, path_codomain, path_domain, row_at,
 };

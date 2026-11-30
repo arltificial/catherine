@@ -101,8 +101,11 @@ pub(super) struct RawInstance {
 /// 5 = the `schema.coproducts` section (add-coproduct-exhaustiveness;
 /// absent or empty is hash-neutral);
 /// 6 = the `schema.pullbacks` section (add-pullback-checks; absent or
-/// empty is hash-neutral).
-const KNOWN_MINOR: u64 = 6;
+/// empty is hash-neutral);
+/// 7 = identity equation paths (add-identity-arrows; an equation side may
+/// be the empty path — the explicit identity; absent usage is
+/// hash-neutral).
+const KNOWN_MINOR: u64 = 7;
 
 /// The version gate: `MAJOR.MINOR`, present, well-formed, known major, minor within `KNOWN_MINOR`.
 pub(super) fn check_version(

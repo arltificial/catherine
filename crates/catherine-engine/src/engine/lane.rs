@@ -98,7 +98,10 @@ fn lane_path<F: Fn(u64) -> Nid>(names: &[&str], arrow_of: &F) -> Bounded<Step, A
 }
 
 /// The lane's compiled equations, in declaration order; the domain is
-/// the lhs lead arrow's source (absent when the path is empty).
+/// the first non-empty side's lead arrow's source (openspec change
+/// `add-identity-arrows`: an empty side is the explicit identity, so the
+/// equation still has a domain — the other side's source), mirroring
+/// `compile.rs` `compile_equations`.
 #[cfg(kani)]
 fn compile_lane_equations<F: Fn(u64) -> Nid>(
     equations: &[(&[&str], &[&str], ConstraintStatus)],
@@ -110,8 +113,9 @@ fn compile_lane_equations<F: Fn(u64) -> Nid>(
         let lhs_steps = lane_path(lhs, &arrow_of);
         let rhs_steps = lane_path(rhs, &arrow_of);
         let domain = lhs_steps
-            .get(0)
-            .and_then(|slot| slot.flatten())
+            .iter()
+            .chain(rhs_steps.iter())
+            .find_map(|slot| slot.flatten())
             .map(|lead| dirs.src[lead]);
         compiled.push(CompiledEquation {
             lhs: lhs_steps,

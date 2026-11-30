@@ -21,6 +21,7 @@
 
 use super::analysis::{unknown_hint, BoundView, InstanceView, ScopeView};
 use super::render_one;
+use super::side_string;
 use super::CLI_VERSION;
 use catherine_analysis::bounds::SearchScope;
 use catherine_analysis::schema_diff::{EnforcedConstraint, SchemaDiffOutcome, SchemaDiffReport};
@@ -28,6 +29,7 @@ use catherine_core::findings::Finding;
 use catherine_core::model::Schema;
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 /// One enforced constraint as the payload spells it. Untagged: the
 /// equation shape stays exactly `{"lhs": [...], "rhs": [...]}` (the
@@ -221,9 +223,11 @@ pub fn render_diff(report: &SchemaDiffReport, v1: &Schema) -> Vec<String> {
         SchemaDiffOutcome::Cosmetic => {
             vec!["diff: cosmetic — no enforced-constraint change, 0 findings".to_string()]
         }
-        SchemaDiffOutcome::Accreted { added } => accreted_lines(added),
+        SchemaDiffOutcome::Accreted { added } => accreted_lines(added, v1),
         SchemaDiffOutcome::Weakened { .. } => weakened_lines(report, v1),
-        SchemaDiffOutcome::StrengthenedInScope { added, scope } => strengthened_lines(added, scope),
+        SchemaDiffOutcome::StrengthenedInScope { added, scope } => {
+            strengthened_lines(added, scope, v1)
+        }
         SchemaDiffOutcome::EquivalentInScope { scope } => vec![format!(
             "diff: equivalent-in-scope — no separating instance within the explored bounds{}",
             scope_suffix(scope)
@@ -240,13 +244,13 @@ pub fn render_diff(report: &SchemaDiffReport, v1: &Schema) -> Vec<String> {
 
 /// The `accreted` human lines: the head count, then one line per added
 /// constraint.
-fn accreted_lines(added: &[EnforcedConstraint]) -> Vec<String> {
+fn accreted_lines(added: &[EnforcedConstraint], v1: &Schema) -> Vec<String> {
     let head = format!(
         "diff: accreted — {} enforced constraint(s) added, 0 findings",
         added.len()
     );
     std::iter::once(head)
-        .chain(added.iter().map(added_line))
+        .chain(added.iter().map(|constraint| added_line(constraint, v1)))
         .collect()
 }
 
@@ -264,7 +268,11 @@ fn weakened_lines(report: &SchemaDiffReport, v1: &Schema) -> Vec<String> {
 
 /// The `strengthened-in-scope` human lines: the head with the scope tail,
 /// then one line per added constraint.
-fn strengthened_lines(added: &[EnforcedConstraint], scope: &SearchScope) -> Vec<String> {
+fn strengthened_lines(
+    added: &[EnforcedConstraint],
+    scope: &SearchScope,
+    v1: &Schema,
+) -> Vec<String> {
     let head = format!(
         "diff: strengthened-in-scope — no weakening instance within the explored bounds, {} enforced constraint(s) added{}",
         added.len(),
@@ -278,17 +286,24 @@ fn strengthened_lines(added: &[EnforcedConstraint], scope: &SearchScope) -> Vec<
 /// One added constraint as a human line: an equation as `lhs = rhs`, a
 /// key as `key Object(a∘b)`, a coproduct as `coproduct C(i1∘i2)`, a
 /// pullback as `pullback P(p1∘p2 → f∘g)`.
-fn added_line(constraint: &EnforcedConstraint) -> String {
-    format!("  added: {}", spelled(constraint))
+fn added_line(constraint: &EnforcedConstraint, v1: &Schema) -> String {
+    format!("  added: {}", spelled(constraint, &v1.arrows))
 }
 
 /// One enforced constraint, spelled (`a∘b = c`, `key O(a∘b)`,
 /// `coproduct C(i1∘i2)`, `pullback P(p1∘p2 → f∘g)`) — the shared
 /// spelling the diff and migrate renderers both print.
-pub(crate) fn spelled(constraint: &EnforcedConstraint) -> String {
+pub(crate) fn spelled(
+    constraint: &EnforcedConstraint,
+    arrows: &BTreeMap<catherine_core::model::Ident, catherine_core::model::Arrow>,
+) -> String {
     match constraint {
         EnforcedConstraint::Equation { lhs, rhs } => {
-            format!("{} = {}", super::path_string(lhs), super::path_string(rhs))
+            format!(
+                "{} = {}",
+                side_string(lhs, rhs, arrows),
+                side_string(rhs, lhs, arrows)
+            )
         }
         EnforcedConstraint::Key { object, arrows } => {
             format!("key {}({})", object.0, arrows_joined(arrows))
@@ -339,7 +354,6 @@ mod tests {
         arrows.insert(
             catherine_core::model::Ident("neg".to_string()),
             catherine_core::model::Arrow {
-
                 src: catherine_core::model::Ident("N".to_string()),
                 tgt: catherine_core::model::Ident("N".to_string()),
             },

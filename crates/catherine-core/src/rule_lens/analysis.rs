@@ -286,10 +286,7 @@ fn overlap_between(left: usize, right: usize, regions: &[BTreeSet<usize>]) -> Op
 /// are reported (shadow-class, not a collision — ticket `catherine-8qm`);
 /// otherwise every intersecting equal-action pair is, ascending by the pair
 /// then the shared inputs.
-fn collisions(
-    presentation: &RulePresentation,
-    regions: &[BTreeSet<usize>],
-) -> Vec<RuleCollision> {
+fn collisions(presentation: &RulePresentation, regions: &[BTreeSet<usize>]) -> Vec<RuleCollision> {
     if matches!(
         presentation.policy,
         Some(Policy::PriorityOrder | Policy::FirstMatch)

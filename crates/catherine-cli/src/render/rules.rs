@@ -17,12 +17,12 @@
 //! bounded non-answer keeps its own honest line: `UNKNOWN` is never
 //! rendered as clean.
 
-use super::{path_string, CLI_VERSION};
+use super::CLI_VERSION;
 use catherine_core::findings::{
     ContradictionWitness, DomainQuestion, Finding, FindingKind, GranularityCase, PullbackWitness,
     ViolationWitness,
 };
-use catherine_core::model::RulePresentation;
+use catherine_core::model::{Arrow, Ident, RulePresentation};
 use catherine_core::rule_lens::RuleScope;
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use serde::Serialize;
@@ -86,10 +86,14 @@ pub fn rules_envelope<'a>(
 
 /// The human lines: one line per finding (kind + witness summary), or
 /// the honest clean line when the analysis completed with no findings.
-pub fn render_rules(findings: &[Finding], presentation: &RulePresentation) -> Vec<String> {
+pub fn render_rules(
+    findings: &[Finding],
+    presentation: &RulePresentation,
+    arrows: &BTreeMap<Ident, Arrow>,
+) -> Vec<String> {
     let mut lines: Vec<String> = findings
         .iter()
-        .map(|finding| finding_line(finding, presentation))
+        .map(|finding| finding_line(finding, presentation, arrows))
         .collect();
     if lines.is_empty() {
         lines.push("rules: clean — no findings over the declared domain".to_string());
@@ -99,14 +103,18 @@ pub fn render_rules(findings: &[Finding], presentation: &RulePresentation) -> Ve
 
 /// One finding as a single line: the kind, the witness facts, and the
 /// non-default epistemic label.
-fn finding_line(finding: &Finding, presentation: &RulePresentation) -> String {
+fn finding_line(
+    finding: &Finding,
+    presentation: &RulePresentation,
+    arrows: &BTreeMap<Ident, Arrow>,
+) -> String {
     let head = match &finding.kind {
         FindingKind::Violation(witness) => violation_head(witness, presentation),
-        FindingKind::Underconstraint(witness) => underconstraint_head(&witness.case),
+        FindingKind::Underconstraint(witness) => underconstraint_head(&witness.case, arrows),
         FindingKind::Redundant(witness) => format!(
             "redundant: {} derives from {}",
-            path_string(&witness.derivable),
-            path_string(&witness.reducing)
+            super::side_string(&witness.derivable, &witness.reducing, arrows),
+            super::side_string(&witness.reducing, &witness.derivable, arrows)
         ),
         FindingKind::Contradiction(witness) => contradiction_head(witness),
         FindingKind::Dangling(witness) => format!(
@@ -200,7 +208,7 @@ fn pullback_offender(witness: &PullbackWitness) -> String {
 
 /// The underconstraint head: the uncovered input class or the parallel
 /// paths, with the witness ids in text.
-fn underconstraint_head(case: &DomainQuestion) -> String {
+fn underconstraint_head(case: &DomainQuestion, arrows: &BTreeMap<Ident, Arrow>) -> String {
     match case {
         DomainQuestion::UncoveredInputs { class, examples } => {
             let rows = examples
@@ -212,8 +220,8 @@ fn underconstraint_head(case: &DomainQuestion) -> String {
         }
         DomainQuestion::ParallelPaths { lhs, rhs } => format!(
             "underconstraint: parallel paths {} / {}",
-            path_string(lhs),
-            path_string(rhs)
+            super::side_string(lhs, rhs, arrows),
+            super::side_string(rhs, lhs, arrows)
         ),
     }
 }
@@ -288,7 +296,7 @@ mod tests {
     #[test]
     fn each_finding_renders_on_one_line() {
         let findings = sample_findings();
-        let lines = render_rules(&findings, &table());
+        let lines = render_rules(&findings, &table(), &BTreeMap::new());
         assert_eq!(lines.len(), 3, "exactly one line per finding");
         assert_eq!(
             lines[0],
@@ -355,7 +363,7 @@ mod tests {
     #[test]
     fn a_clean_analysis_says_so() {
         assert_eq!(
-            render_rules(&[], &table()),
+            render_rules(&[], &table(), &BTreeMap::new()),
             vec!["rules: clean — no findings over the declared domain".to_string()]
         );
     }

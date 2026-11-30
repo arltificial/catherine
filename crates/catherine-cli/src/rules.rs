@@ -34,10 +34,11 @@ use crate::render::{self, LabeledError};
 use crate::run::{exit_code, load_model_with_rows, write_envelope};
 use catherine_analysis::bounds::ScopeCaps;
 use catherine_analysis::rule_lens::{rule_lens, RuleLensOutcome};
-use catherine_core::model::{Model, RulePresentation};
+use catherine_core::model::{Arrow, Ident, Model, RulePresentation};
 use catherine_core::parse::RowNames;
 use catherine_core::rule_lens::{RuleDomain, RuleDomainError};
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::io::Write;
 
 /// The rule-lens invocation's own flags; the model document and the
@@ -73,22 +74,16 @@ pub fn run_rules(
         Ok(bound) => bound,
         Err(labeled) => return ctx.emit_error(&labeled),
     };
-    report_bound(presentation.as_ref(), &domain, lens.max_candidates, ctx)
-}
-
-/// The bounded outcome tail: the scan runs under the `--max-candidates`
-/// cap with the defaults elsewhere.
-fn report_bound(
-    presentation: &RulePresentation,
-    domain: &RuleDomain,
-    max_candidates: usize,
-    ctx: &mut Ctx<'_, impl Write, impl Write>,
-) -> i32 {
     let caps = ScopeCaps {
-        max_candidates,
+        max_candidates: lens.max_candidates,
         ..default_scope_caps()
     };
-    report_outcome(rule_lens(presentation, domain, &caps), presentation, ctx)
+    report_outcome(
+        rule_lens(presentation.as_ref(), &domain, &caps),
+        presentation.as_ref(),
+        &model.schema.arrows,
+        ctx,
+    )
 }
 
 /// Choose the presentation and domain: the document's declared table
@@ -127,10 +122,13 @@ fn bind_presentation<'a>(
 fn report_outcome(
     outcome: RuleLensOutcome,
     presentation: &catherine_core::model::RulePresentation,
+    arrows: &BTreeMap<Ident, Arrow>,
     ctx: &mut Ctx<'_, impl Write, impl Write>,
 ) -> i32 {
     match outcome {
-        RuleLensOutcome::Findings(findings) => report_findings(&findings, presentation, ctx),
+        RuleLensOutcome::Findings(findings) => {
+            report_findings(&findings, presentation, arrows, ctx)
+        }
         RuleLensOutcome::Unknown { scope } => report_unknown(&scope, ctx),
     }
 }
@@ -151,6 +149,7 @@ fn bind_domain(
 fn report_findings(
     findings: &[catherine_core::findings::Finding],
     presentation: &catherine_core::model::RulePresentation,
+    arrows: &BTreeMap<Ident, Arrow>,
     ctx: &mut Ctx<'_, impl Write, impl Write>,
 ) -> i32 {
     ctx.print_warnings();
@@ -158,7 +157,7 @@ fn report_findings(
         let envelope = render::rules_envelope(findings, None, ctx.take_warnings());
         write_envelope(&envelope, ctx.stdout, ctx.stderr, "rules");
     } else if !ctx.quiet {
-        for line in render::render_rules(findings, presentation) {
+        for line in render::render_rules(findings, presentation, arrows) {
             let _ = writeln!(ctx.stdout, "{line}");
         }
     }

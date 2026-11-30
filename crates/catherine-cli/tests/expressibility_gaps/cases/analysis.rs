@@ -1,12 +1,10 @@
 //! Purpose: the analysis-surface rows — what `distinguish`, associativity,
 //! naturality and coproduct probes can and cannot say.
-//! Responsibilities: one observation per row. Each row returns `Limitation`
-//! only for its exact claimed signature and `Cleared` only for its exact
-//! fixed signature; every other outcome panics.
+//! Responsibilities: one observation per row — `Limitation` only for its exact
+//! claimed signature, `Cleared` only for its exact fixed signature, else panic.
 //! Rationale: grouped out of `cases.rs` at the file-line gate; the scope
-//! probe keeps every comparison and panic, with the branch decision moved
-//! into the verdict helpers so the observation stays under the cyclomatic
-//! gate.
+//! probe keeps every comparison and panic, with the branch decision in the
+//! verdict helpers so the observation stays under the cyclomatic gate.
 
 use super::probe::{self, assert_diagnostic_names, envelope, findings, warnings};
 use super::Observation;
@@ -16,8 +14,7 @@ use std::process::Output;
 
 /// The three `distinguish` invocations behind the scope row: the bare form
 /// (no observation set) and the `f`-only and `g`-only forms. Each run keeps
-/// its exit code and reported outcome; the bare run's outcome stays empty
-/// when the invocation fails for lack of `--observe`.
+/// its exit code and reported outcome; the bare run's outcome stays empty on failure.
 struct ScopeRuns {
     bare: Run,
     bare_missing_observe: bool,
@@ -327,10 +324,56 @@ fn coproduct_fix(value: &Value) -> Observation {
 /// selector-tuple claim is expressible over stored rows.
 pub(super) fn selector_collision_claims() -> Observation {
     let run = probe::check_run("selector_collision_claims.ct.json");
-    if run.is_silent() {
-        return Observation::Limitation;
+    if !run.is_silent() {
+        return collision_fix(&run);
     }
-    collision_fix(&run)
+    rules_collision_claims()
+}
+
+/// The fix (kw9 wave-report follow-up, `catherine-8qm`): the cardinality claim
+/// is statable on the rule-lens/policy surface — `catherine rules … --project`
+/// fires exit 3, one key-collision finding per shared selector. Exit 0 loses it.
+fn rules_collision_claims() -> Observation {
+    let model = probe::fixture("selector_collision_claims.ct.json");
+    let out = common::run(&[
+        "rules",
+        &model,
+        "--project",
+        "Capture",
+        "--columns",
+        "partition",
+        "--action",
+        "digest",
+        "--json",
+    ]);
+    match common::code(&out) {
+        0 => Observation::Limitation,
+        3 => {
+            let value = envelope(&out, "selector-collision-claims rules run");
+            let found = findings(&value);
+            assert!(
+                !found.is_empty(),
+                "selector-collision-claims: exit 3 carries the collision findings"
+            );
+            let mut keyed = 0;
+            for finding in found {
+                assert_eq!(finding["kind"], "violation", "collision finding kind");
+                assert_eq!(finding["label"], "executed", "collision finding label");
+                if finding["witness"]["key"].is_u64() && finding["witness"]["rows"].is_array() {
+                    keyed += 1;
+                }
+            }
+            assert!(
+                keyed > 0,
+                "exit 3 carries the two-rows key collision witness: {found:?}"
+            );
+            Observation::Cleared
+        }
+        other => panic!(
+            "selector-collision-claims: unexpected rules exit {other}: {}",
+            common::stderr(&out)
+        ),
+    }
 }
 
 /// The fixed signature: a `violation`/`executed` (or diagnostic) outcome

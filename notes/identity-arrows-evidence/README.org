@@ -1,5 +1,6 @@
-#+TITLE: Evidence for catherine-1bs — identity arrows (kernel limitation)
+#+TITLE: Evidence for catherine-1bs — identity arrows (kernel limitation, sealed)
 #+DATE: [2026-11-28]
+#+DATE_SEALED: [2026-11-29]
 
 Vendored evidence for ticket =catherine-1bs= (kernel: identity arrows).
 Source corpus: the charly-vibes ecosystem information-flow model
@@ -9,30 +10,89 @@ repo, no remote — hence vendored here).
 * Files
 
 - =adjunction.ct.json= — the spec ⇄ implementation ⇄ tests adjunction
-  model: three representations, round-trip endomorphisms
-  (=spec_round=, =impl_round=, =impl_t_round=, =test_round=) declared as
-  modeling artifacts because the kernel cannot state identity laws, and
-  core-preservation equations standing in for the triangle identities.
-  One modeled drift (=mod_ddl_doctor= → =sp_scope=) breaks four
-  core-preservation triangle laws at once (executed: =catherine check
-  adjunction.ct.json= → exit 3, 4 violations).
+  model, re-modeled onto the identity semantics the kernel change
+  (0b077fa) ships: the four endomorphism stand-ins (=spec_round=,
+  =impl_round=, =impl_t_round=, =test_round=) are deleted, the triangle
+  laws are stated as one-sided-empty identity equations
+  (=[realize, abstract] = []=, =[abstract, realize] = []=,
+  =[witness, exercise] = []=, =[exercise, witness] = []=), and the
+  core-preservation laws are stated with the round trip substituted
+  before the core arrow (see the note below). The two spec ⇄ tests
+  coherence equations are unaffected and unchanged.
+  One modeled drift (=mod_ddl_doctor= → =sp_scope=) is still the only
+  drift; executed:
+  =catherine check adjunction.ct.json --human= → exit 3, 8 violation
+  findings over 10 declared equations:
+
+  #+begin_example
+  violation: eq-0 abstract∘realize ≠ id_Impl
+    at row Impl#2: lhs=Impl#3 rhs=2
+  violation: eq-1 abstract∘realize∘impl_core ≠ impl_core
+    at row Impl#2: lhs=ImplCore#4 rhs=ImplCore#1
+  violation: eq-3 exercise∘witness ≠ id_Suite
+    at row Suite#1: lhs=Suite#4 rhs=1
+  violation: eq-4 exercise∘witness∘test_core ≠ test_core
+    at row Suite#1: lhs=SuiteCore#4 rhs=SuiteCore#1
+  violation: eq-5 realize∘abstract ≠ id_Spec
+    at row Spec#1: lhs=Spec#4 rhs=1
+  violation: eq-6 realize∘abstract∘spec_core ≠ spec_core
+    at row Spec#1: lhs=SpecCore#4 rhs=SpecCore#1
+  violation: eq-8 witness∘exercise ≠ id_Impl
+    at row Impl#2: lhs=Impl#3 rhs=2
+  violation: eq-9 witness∘exercise∘impl_core ≠ impl_core
+    at row Impl#2: lhs=ImplCore#4 rhs=ImplCore#1
+  #+end_example
+
+  The old spelling's four core-preservation drift violations reproduce
+  with identical witnesses (eq-1, eq-4, eq-6, eq-9 above). The four
+  identity triangle laws now add their own direct witnesses of the same
+  drift: under the old spelling the endomorphism tables *encoded* the
+  drift (=spec_round= mapped =sp_doctor → sp_scope=), so the triangle
+  stand-ins stayed equalities and only the core laws fired; with the
+  stand-ins gone the triangles themselves see =realize∘abstract ≠
+  id_Spec= at the drift row. The drift case is unchanged
+  (=mod_ddl_doctor=), the verdict is unchanged (exit 3).
 - =underconstraint.json= — the =catherine underconstraint= JSON envelope
-  over the 13-view glue of the same corpus.
+  over the 13-view glue of the same corpus (the BEFORE baseline,
+  executed at the old endomorphism spelling).
+
+* Why the core-preservation laws are spelled this way
+
+The old =spec_round∘spec_core = spec_core= says "the spec round trip
+preserves the spec's core". Substituting the triangle identity
+=spec_round = realize∘abstract= gives
+=[realize, abstract, spec_core] = [spec_core]= — one-sided-empty on the
+right would lose the core arrow, so the rhs stays the declared core
+path. The spelling keeps each of the four checks meaningful over its
+own domain: the engine derives the equation's domain from the first
+non-empty side's lead arrow (=realize= over =Spec=, =abstract= over
+=Impl=, =witness= over =Impl=, =exercise= over =Suite=), so each check
+still quantifies over exactly the rows it quantified over before. The
+alternative spelling =[spec_core, abstract, realize] = …= is
+ill-typed: =spec_core= leaves =Spec=, and =abstract= starts at =Impl=.
 
 * The numbers
 
 | corpus state | round-trip-family questions | total underconstraint |
 |---+---+---|
 | spec ⇄ impl only (ticket as filed) | 140 | 201 |
-| + impl ⇄ tests adjunction | **1611** | 1679 |
+| + impl ⇄ tests adjunction (before, endomorphisms) | **1611** | 1679 |
+| + impl ⇄ tests adjunction (after, identity laws) | **0** | **165** |
 
-Every one of the 1611 is the kernel asking for an identity-arrow law it
-cannot state: =realize = realize∘abstract∘realize=,
-=spec_round∘spec_round = spec_round=, =witness = witness∘exercise∘witness=,
-and all compositions of the four endomorphisms. The family grows
-superlinearly with each new representation — with identities, the
-triangle laws are three equations per adjunction and the endomorphisms
-disappear from user models entirely.
+The round-trip-family class — every question that existed only because
+the four endomorphism stand-ins were declared — collapses 1611 → 0:
+the stand-in arrows no longer exist, so no hypothesis can mention
+them. The total drops 1679 → 165. The residual 165 are the
+underconstraint surface's ordinary =parallel_paths= hypotheses over
+*declared* arrows (e.g. "should =[abstract]= agree with
+=[abstract, realize, abstract]="? — a genuine open law of the
+adjunction once the identity is explicit), not identity stand-ins: no
+endomorphism spelling lingers anywhere in the corpus (checked:
+=adjunction.ct.json= was the only document declaring them; the
+per-document counts of the other 12 views are unchanged except where
+the merged-schema hypotheses previously leaked the endomorphisms into
+them — =specs.ct.json= 61 → 15, =flow.ct.json= 2 → 1). The declared
+laws themselves are O(1): 10 equations in =adjunction.ct.json=.
 
 * Reproduce
 
@@ -40,18 +100,21 @@ disappear from user models entirely.
 catherine underconstraint fleet.ct.json install.ct.json health.ct.json \
   intent.ct.json specs.ct.json knowledge.ct.json gates.ct.json \
   adjunction.ct.json infra.ct.json ops.ct.json decisions.ct.json \
-  claims.ct.json flow.ct.json --json   # the vendored envelope
-catherine check adjunction.ct.json --human            # exit 3, 4 triangle breaks
+  claims.ct.json flow.ct.json --json   # the vendored envelope is the BEFORE baseline
+catherine check adjunction.ct.json --human            # exit 3, see the listing above
 #+end_example
 
 (the remaining 12 view documents live in =charly/eco-views=; only
-=adjunction.ct.json= is needed to reproduce the triangle-law failures.)
+=adjunction.ct.json= is needed to reproduce the triangle-law failures.
+The executed AFTER envelope: 165 =parallel_paths= findings, exit 6.)
 
 * Related
 
 - Disposition row: =identity-empty-path-equations=
-  (=docs/ref/expressibility-dispositions.md=, status =gap=, case
-  =identity_involution.ct.json= → exit 1, "equation path must be
-  non-empty").
-- Implementation must go through an openspec proposal amending
-  =openspec/specs/kernel-checks/spec.md= (path-equation enforcement).
+  (=docs/ref/expressibility-dispositions.md=, status =closed= since
+  0b077fa, sealing evidence: the =identity_paths= suite
+  =crates/catherine-core/tests/identity_paths.rs= plus the executing
+  fixture =crates/catherine-cli/tests/fixtures/gap_suite/identity_involution.ct.json=).
+- Implementation went through the openspec proposal
+  =add-identity-arrows= amending =openspec/specs/kernel-checks/spec.md=
+  (path-equation enforcement).

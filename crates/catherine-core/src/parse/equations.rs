@@ -123,10 +123,7 @@ fn check_same_endpoints(
 /// One equation side's endpoints: `None` for the empty path (the
 /// identity — no endpoints of its own), otherwise the src of the first
 /// arrow and the tgt of the last.
-fn side_endpoints(
-    path: &Path,
-    arrows: &BTreeMap<Ident, Arrow>,
-) -> Option<(String, String)> {
+fn side_endpoints(path: &Path, arrows: &BTreeMap<Ident, Arrow>) -> Option<(String, String)> {
     if path.0.is_empty() {
         return None;
     }

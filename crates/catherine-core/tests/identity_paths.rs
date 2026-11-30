@@ -42,10 +42,10 @@ const DOC: &str = r#"{
   }
 }"#;
 
-fn doc(equations: &str, rows: &str, tables: &str) -> String {
+fn doc(equations: &str, instance: (&str, &str)) -> String {
     DOC.replace("__EQUATIONS__", equations)
-        .replace("__ROWS__", rows)
-        .replace("__TABLES__", tables)
+        .replace("__ROWS__", instance.0)
+        .replace("__TABLES__", instance.1)
 }
 
 fn parsed(text: &str) -> catherine_core::model::Model {
@@ -60,7 +60,7 @@ const INVOLUTION: &str = r#"{"lhs": ["neg", "neg"], "rhs": [], "rationale": "neg
 /// (`N`, `neg`'s source), and it is evaluated against every row of `N`.
 #[test]
 fn one_sided_empty_equation_parses_and_compiles() {
-    let model = parsed(&doc(INVOLUTION, r#""a", "b""#, r#""a": "b", "b": "a""#));
+    let model = parsed(&doc(INVOLUTION, (r#""a", "b""#, r#""a": "b", "b": "a""#)));
     assert!(model.schema.equations[0].rhs.0.is_empty());
     // The compiled domain is the non-empty side's source object (`N`, nid 0) —
     // never the silently-skipped `domain: None`.
@@ -82,8 +82,10 @@ fn one_sided_empty_equation_parses_and_compiles() {
 fn violating_row_emits_one_violation_with_identity_witness() {
     let model = parsed(&doc(
         INVOLUTION,
-        r#""a", "b", "c", "d""#,
-        r#""a": "b", "b": "a", "c": "d", "d": "d""#,
+        (
+            r#""a", "b", "c", "d""#,
+            r#""a": "b", "b": "a", "c": "d", "d": "d""#,
+        ),
     ));
     let typed = TypedInstance::build(&model.schema, &model.instance);
     let findings = check(&model.schema, &typed);
@@ -95,7 +97,11 @@ fn violating_row_emits_one_violation_with_identity_witness() {
             assert_eq!(witness.equation, 0);
             assert_eq!(witness.row, RowId(2), "the violating row is `c`");
             assert_eq!(witness.lhs, RowId(3), "neg∘neg sends `c` to `d`");
-            assert_eq!(witness.rhs, RowId(2), "the identity side composes to the row itself");
+            assert_eq!(
+                witness.rhs,
+                RowId(2),
+                "the identity side composes to the row itself"
+            );
         }
         other => panic!("an equation violation with a witness, got {other:?}"),
     }
@@ -107,8 +113,7 @@ fn violating_row_emits_one_violation_with_identity_witness() {
 fn satisfied_identity_law_emits_nothing() {
     let model = parsed(&doc(
         INVOLUTION,
-        r#""a", "b", "c""#,
-        r#""a": "b", "b": "a", "c": "c""#,
+        (r#""a", "b", "c""#, r#""a": "b", "b": "a", "c": "c""#),
     ));
     let typed = TypedInstance::build(&model.schema, &model.instance);
     assert!(check(&model.schema, &typed).is_empty());
@@ -121,8 +126,7 @@ fn satisfied_identity_law_emits_nothing() {
 fn both_sides_empty_is_ill_typed() {
     let text = doc(
         r#"{"lhs": [], "rhs": [], "rationale": "no object", "status": "accepted"}"#,
-        r#""a""#,
-        r#""a": "a""#,
+        (r#""a""#, r#""a": "a""#),
     );
     let Err(ParseError::Semantic(error)) = parse(&text) else {
         panic!("both-sides-empty is accepted")
@@ -148,8 +152,7 @@ fn both_sides_empty_is_ill_typed() {
 fn dangling_side_stays_not_evaluable_not_identity() {
     let model = parsed(&doc(
         INVOLUTION,
-        r#""a", "b", "c""#,
-        r#""a": "b", "b": "a""#,
+        (r#""a", "b", "c""#, r#""a": "b", "b": "a""#),
     ));
     let typed = TypedInstance::build(&model.schema, &model.instance);
     let findings = check(&model.schema, &typed);
@@ -171,8 +174,12 @@ fn dangling_side_stays_not_evaluable_not_identity() {
 /// `format_version` node — the bump is the only rejection boundary.
 #[test]
 fn known_minor_is_1_7_and_1_8_is_rejected() {
-    let mut text = doc(INVOLUTION, r#""a""#, r#""a": "a""#);
-    assert_eq!(parsed(&text).format_version.minor, 3, "no per-feature version floor");
+    let mut text = doc(INVOLUTION, (r#""a""#, r#""a": "a""#));
+    assert_eq!(
+        parsed(&text).format_version.minor,
+        3,
+        "no per-feature version floor"
+    );
     text = text.replace("\"1.3\"", "\"1.7\"");
     assert_eq!(parsed(&text).format_version.minor, 7);
     let too_new = text.replace("\"1.7\"", "\"1.8\"");
@@ -192,7 +199,7 @@ fn known_minor_is_1_7_and_1_8_is_rejected() {
 /// re-parses.
 #[test]
 fn identity_side_canonical_bytes_are_the_empty_array() {
-    let model = parsed(&doc(INVOLUTION, r#""a""#, r#""a": "a""#));
+    let model = parsed(&doc(INVOLUTION, (r#""a""#, r#""a": "a""#)));
     let bytes = canonical_bytes(&model);
     assert!(
         bytes.contains(r#""rhs":[]"#),
@@ -202,15 +209,20 @@ fn identity_side_canonical_bytes_are_the_empty_array() {
         !bytes.contains("id_"),
         "the canonical form never spells the human rendering: {bytes}"
     );
-    assert!(parse(&serialize(&model)).is_ok(), "the canonical document re-parses");
+    assert!(
+        parse(&serialize(&model)).is_ok(),
+        "the canonical document re-parses"
+    );
 }
 
 /// Decision 4's hash neutrality: a document that uses no identity path —
 /// a 1.0 golden fixture — keeps its exact canonical bytes and hash.
 #[test]
 fn identity_free_documents_stay_hash_neutral() {
-    let fixture =
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/parity/small/model.ct.json");
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/parity/small/model.ct.json"
+    );
     let Ok(text) = std::fs::read_to_string(fixture) else {
         panic!("the pre-change corpus fixture is missing")
     };
@@ -222,9 +234,7 @@ fn identity_free_documents_stay_hash_neutral() {
     );
     assert_eq!(
         canonical_bytes(&model),
-        format!(
-            r#"{{"format_version":"1.0","instance":{{"rows":{{"Constraint":["_0"],"Intent":["_0"]}},"tables":{{"traces_to":{{"_0":"_0"}}}}}},"schema":{{"arrows":[{{"name":"traces_to","src":"Constraint","tgt":"Intent"}}],"equations":[],"objects":["Constraint","Intent"]}}}}"#
-        ),
+        r#"{"format_version":"1.0","instance":{"rows":{"Constraint":["_0"],"Intent":["_0"]},"tables":{"traces_to":{"_0":"_0"}}},"schema":{"arrows":[{"name":"traces_to","src":"Constraint","tgt":"Intent"}],"equations":[],"objects":["Constraint","Intent"]}}"#,
         "a document without identity usage keeps its canonical bytes"
     );
 }

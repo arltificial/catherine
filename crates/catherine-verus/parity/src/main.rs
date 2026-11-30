@@ -15,8 +15,9 @@
 // (crates/catherine-engine/src/engine/compile.rs: objects and arrows in
 // declaration order, dense row ids per object's `instance.rows` list,
 // equation paths resolved arrow-name → nid with undeclared names as
-// dead `None` steps, equation domain = the lhs lead arrow's source
-// object); (2) run the walk copied from model/lib.rs (`engine_compose`,
+// dead `None` steps, equation domain = the first non-empty side's lead
+// arrow's source object — an empty side is the explicit identity path
+// (openspec change `add-identity-arrows`)); (2) run the walk copied from model/lib.rs (`engine_compose`,
 // the `equation_findings` row loop, `push_equation_finding`) minus its
 // spec/proof annotations; (3) print one line per emitted finding, in
 // walk order — which the model's Lemma A proves is the sorted key order
@@ -43,8 +44,9 @@ const ROWS_CAP: usize = 8;
 
 /// One compiled equation, mirroring `CompiledEquation`
 /// (engine/compile.rs): lhs/rhs paths as nid steps (`None` = a dead
-/// step, from an undeclared arrow name), domain = lhs lead arrow's
-/// source object nid.
+/// step, from an undeclared arrow name), domain = the first non-empty
+/// side's lead arrow's source object nid (an empty side is the explicit
+/// identity path).
 struct Equation {
     lhs: Vec<Option<usize>>,
     rhs: Vec<Option<usize>>,
@@ -204,9 +206,9 @@ fn project(doc: &Value) -> Result<Model, DocError> {
             let names = side
                 .as_array()
                 .ok_or_else(|| doc_err("equation paths must be arrays of arrow names"))?;
-            if names.is_empty() {
-                return Err(doc_err("equation path must be non-empty"));
-            }
+            // An empty side is the explicit identity path (openspec change
+            // `add-identity-arrows`); only a both-empty equation is
+            // ill-typed, rejected after both sides compile.
             Ok(names
                 .iter()
                 .map(|n| {
@@ -229,6 +231,17 @@ fn project(doc: &Value) -> Result<Model, DocError> {
             .to_string();
         equations.push(Equation { lhs, rhs, domain: None, status, rationale });
     }
+    // Both sides the identity path: no object to evaluate over — the
+    // same `IllTypedEquation` rejection the kernel parse emits
+    // (add-identity-arrows design Decision 2).
+    for eq in &equations {
+        if eq.lhs.is_empty() && eq.rhs.is_empty() {
+            return Err(doc_err(
+                "both sides are the identity path — the equation has no object; \
+                 state the identity on one side",
+            ));
+        }
+    }
 
     // Canonical equation order (parse/schema.rs: sorted by
     // (lhs, rhs, rationale, status); file order is presentation).
@@ -241,13 +254,15 @@ fn project(doc: &Value) -> Result<Model, DocError> {
         ))
     });
     for equation in &mut equations {
-        // The domain follows the equation (the lhs lead arrow's source
-        // object), recomputed here so it survives the reorder.
+        // The domain follows the equation (the first non-empty side's
+        // lead arrow's source object — an empty side is the explicit
+        // identity, add-identity-arrows Decision 3), recomputed here so
+        // it survives the reorder.
         equation.domain = equation
             .lhs
-            .first()
-            .copied()
-            .flatten()
+            .iter()
+            .chain(equation.rhs.iter())
+            .find_map(|slot| slot.and_then(Some))
             .map(|lead| object_nid.get(arrows_in[lead].1).copied())
             .flatten();
     }

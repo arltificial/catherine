@@ -86,7 +86,7 @@ fn weaken_constraints(model: &Model, outcome: &mut migrate::MigrationOutcome) {
         outcome.lost.push(MigrationFinding {
             label: EpistemicLabel::Executed,
             kind: MigrationFindingKind::Weakened {
-                constraint: render::diff::spelled(&dropped.constraint),
+                constraint: render::diff::spelled(&dropped.constraint, &model.schema.arrows),
                 object: dropped.object,
                 row: dropped.row,
             },

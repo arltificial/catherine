@@ -262,7 +262,8 @@ fn absent_keys_are_hash_neutral() {
     );
 }
 
-/// Scenario "Current major parses": 1.5 is known; 1.6 is not.
+/// Scenario "Current major parses": 1.5 is known; 1.8 is not (the cap is
+/// 1.7 since add-identity-arrows).
 #[test]
 fn current_major_parses_a_1_5_document() {
     let current = key_document(r#"{"object": "capture", "arrows": ["capture_source"]}"#)
@@ -270,14 +271,14 @@ fn current_major_parses_a_1_5_document() {
     let model = parsed(&current, "1.5 is the current known minor");
     assert_eq!(model.format_version.minor, 5);
 
-    let too_new = current.replace("\"format_version\": \"1.5\"", "\"format_version\": \"1.7\"");
-    let ParseError::Semantic(semantic) = parse_error(&too_new, "1.7 is unknown") else {
+    let too_new = current.replace("\"format_version\": \"1.5\"", "\"format_version\": \"1.8\"");
+    let ParseError::Semantic(semantic) = parse_error(&too_new, "1.8 is unknown") else {
         panic!("an unknown minor is a semantic rejection");
     };
     assert_eq!(semantic.code, ErrorCode::UnsupportedVersion);
     assert_eq!((semantic.line, semantic.column), (2, 21));
     assert!(
-        semantic.message.contains("known version is 1.6"),
+        semantic.message.contains("known version is 1.7"),
         "the message states the cap: {}",
         semantic.message
     );

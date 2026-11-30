@@ -146,7 +146,7 @@ fn collision_findings(analysis: &RuleAnalysis) -> Vec<Finding> {
     analysis
         .collisions
         .iter()
-        .flat_map(|collision| collision_findings_for(collision))
+        .flat_map(collision_findings_for)
         .collect()
 }
 
@@ -157,10 +157,7 @@ fn collision_findings_for(collision: &RuleCollision) -> Vec<Finding> {
         .iter()
         .map(|&input| Finding {
             label: EpistemicLabel::Executed,
-            kind: FindingKind::Violation(ViolationWitness::Key(KeyWitness {
-                key: input,
-                rows,
-            })),
+            kind: FindingKind::Violation(ViolationWitness::Key(KeyWitness { key: input, rows })),
         })
         .collect()
 }
@@ -359,10 +356,14 @@ mod collision_tests {
             vec![rule("cap_a", "s1", "h"), rule("cap_b", "s1", "h")],
             Some(Policy::DeclaredDisjoint),
         );
-        match rule_lens(&table, &domain, &ScopeCaps {
-            max_candidates: 0,
-            ..ScopeCaps::default()
-        }) {
+        match rule_lens(
+            &table,
+            &domain,
+            &ScopeCaps {
+                max_candidates: 0,
+                ..ScopeCaps::default()
+            },
+        ) {
             RuleLensOutcome::Unknown { .. } => {}
             other => panic!("a zero budget is UNKNOWN, got {other:?}"),
         }

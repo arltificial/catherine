@@ -21,16 +21,6 @@
     "tgt": "Spec"
    },
    {
-    "name": "spec_round",
-    "src": "Spec",
-    "tgt": "Spec"
-   },
-   {
-    "name": "impl_round",
-    "src": "Impl",
-    "tgt": "Impl"
-   },
-   {
     "name": "spec_core",
     "src": "Spec",
     "tgt": "SpecCore"
@@ -49,16 +39,6 @@
     "name": "exercise",
     "src": "Suite",
     "tgt": "Impl"
-   },
-   {
-    "name": "impl_t_round",
-    "src": "Impl",
-    "tgt": "Impl"
-   },
-   {
-    "name": "test_round",
-    "src": "Suite",
-    "tgt": "Suite"
    },
    {
     "name": "spec_suite",
@@ -82,10 +62,8 @@
      "realize",
      "abstract"
     ],
-    "rhs": [
-     "spec_round"
-    ],
-    "rationale": "adjunction triangle 1 (unit image): abstract after realize is the spec-side round trip; catherine has no identity arrows, so the law is stated as the round trip equaling its declared composite",
+    "rhs": [],
+    "rationale": "adjunction triangle 1 (unit image): abstract after realize is the identity on Spec \u2014 the explicit identity form (one-sided-empty equation side, kernel 0b077fa)",
     "status": "accepted"
    },
    {
@@ -93,32 +71,8 @@
      "abstract",
      "realize"
     ],
-    "rhs": [
-     "impl_round"
-    ],
-    "rationale": "adjunction triangle 2 (counit image): realize after abstract is the implementation-side round trip",
-    "status": "accepted"
-   },
-   {
-    "lhs": [
-     "spec_round",
-     "spec_core"
-    ],
-    "rhs": [
-     "spec_core"
-    ],
-    "rationale": "the spec round trip preserves the spec's core (its intent/constraints): whatever survives realize+abstract must carry the core; a break is a spec-implementation drift witness",
-    "status": "accepted"
-   },
-   {
-    "lhs": [
-     "impl_round",
-     "impl_core"
-    ],
-    "rhs": [
-     "impl_core"
-    ],
-    "rationale": "the implementation round trip preserves the implementation's core (its behavior): a break is the same drift seen from the implementation side",
+    "rhs": [],
+    "rationale": "adjunction triangle 2 (counit image): realize after abstract is the identity on Impl",
     "status": "accepted"
    },
    {
@@ -126,10 +80,8 @@
      "witness",
      "exercise"
     ],
-    "rhs": [
-     "impl_t_round"
-    ],
-    "rationale": "adjunction triangle 1 for impl<->tests: exercise after witness is the implementation round trip through its test suite",
+    "rhs": [],
+    "rationale": "adjunction triangle 1 for impl<->tests: exercise after witness is the identity on Impl",
     "status": "accepted"
    },
    {
@@ -137,32 +89,56 @@
      "exercise",
      "witness"
     ],
-    "rhs": [
-     "test_round"
-    ],
-    "rationale": "adjunction triangle 2 for impl<->tests: witness after exercise is the suite round trip",
+    "rhs": [],
+    "rationale": "adjunction triangle 2 for impl<->tests: witness after exercise is the identity on Suite",
     "status": "accepted"
    },
    {
     "lhs": [
-     "impl_t_round",
+     "realize",
+     "abstract",
+     "spec_core"
+    ],
+    "rhs": [
+     "spec_core"
+    ],
+    "rationale": "the spec round trip preserves the spec's core (its intent/constraints): realize\u2218abstract\u2218spec_core = spec_core \u2014 a break is a spec-implementation drift witness",
+    "status": "accepted"
+   },
+   {
+    "lhs": [
+     "abstract",
+     "realize",
      "impl_core"
     ],
     "rhs": [
      "impl_core"
     ],
-    "rationale": "the test round trip preserves the implementation's core (behavior): a break is the suite no longer witnessing the module's core \u2014 test drift",
+    "rationale": "the implementation round trip preserves the implementation's core (its behavior): abstract\u2218realize\u2218impl_core = impl_core",
     "status": "accepted"
    },
    {
     "lhs": [
-     "test_round",
+     "witness",
+     "exercise",
+     "impl_core"
+    ],
+    "rhs": [
+     "impl_core"
+    ],
+    "rationale": "the test round trip preserves the implementation's core (behavior): witness\u2218exercise\u2218impl_core = impl_core \u2014 a break is test drift",
+    "status": "accepted"
+   },
+   {
+    "lhs": [
+     "exercise",
+     "witness",
      "test_core"
     ],
     "rhs": [
      "test_core"
     ],
-    "rationale": "the suite round trip preserves the suite's core (what it verifies)",
+    "rationale": "the suite round trip preserves the suite's core (what it verifies): exercise\u2218witness\u2218test_core = test_core",
     "status": "accepted"
    },
    {
@@ -249,20 +225,6 @@
     "mod_ddl_scope": "sp_scope",
     "mod_eco_model": "sp_eco_model"
    },
-   "spec_round": {
-    "sp_composition": "sp_composition",
-    "sp_naturality": "sp_naturality",
-    "sp_doctor": "sp_scope",
-    "sp_scope": "sp_scope",
-    "sp_eco_model": "sp_eco_model"
-   },
-   "impl_round": {
-    "mod_ah_kernel": "mod_ah_kernel",
-    "mod_ah_cli": "mod_ah_cli",
-    "mod_ddl_doctor": "mod_ddl_scope",
-    "mod_ddl_scope": "mod_ddl_scope",
-    "mod_eco_model": "mod_eco_model"
-   },
    "spec_core": {
     "sp_composition": "spc_composition",
     "sp_naturality": "spc_naturality",
@@ -290,20 +252,6 @@
     "suite_doctor": "mod_ddl_scope",
     "suite_scope": "mod_ddl_scope",
     "suite_eco": "mod_eco_model"
-   },
-   "impl_t_round": {
-    "mod_ah_kernel": "mod_ah_kernel",
-    "mod_ah_cli": "mod_ah_cli",
-    "mod_ddl_doctor": "mod_ddl_scope",
-    "mod_ddl_scope": "mod_ddl_scope",
-    "mod_eco_model": "mod_eco_model"
-   },
-   "test_round": {
-    "suite_kernel": "suite_kernel",
-    "suite_cli": "suite_cli",
-    "suite_doctor": "suite_scope",
-    "suite_scope": "suite_scope",
-    "suite_eco": "suite_eco"
    },
    "spec_suite": {
     "sp_composition": "suite_kernel",
