@@ -161,6 +161,125 @@ fn unknown_is_never_rendered_clean() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn a_pipeline_only_object_is_a_violation_not_agree() -> Result<(), Box<dyn std::error::Error>> {
+    // f keeps Q and g keeps C2, so the two-hop pipeline produces C2's
+    // rows; h drops Q, so Δ_h never carries C2. The row-space diff must
+    // walk the union of both instances' objects — a missing object
+    // compares as empty — so the object only the pipeline produced is
+    // compared and the run is a violation, never agree.
+    let out = try_run(&[
+        "migrate",
+        EXTRA_F,
+        "--compose",
+        EXTRA_PIPELINE_G,
+        EXTRA_PIPELINE_H,
+        "--json",
+    ])?;
+    assert_eq!(code(&out), 3, "a violation is the highest-severity class");
+    let v = envelope("stdout", &stdout(&out))?;
+    assert_eq!(v["data"]["outcome"], json!("violation"));
+    let d = &v["data"]["disagreement"];
+    assert_eq!(
+        d["arrow"],
+        json!(null),
+        "a row-space difference names no arrow"
+    );
+    assert_eq!(d["object"], json!("C2"));
+    assert_eq!(d["row"], json!(0));
+    assert_eq!(
+        d["one_hop"],
+        json!({"object": "C2"}),
+        "Δ_h dropped Q — the honest absence"
+    );
+    assert_eq!(
+        d["two_hop"],
+        json!({"object": "C2", "row": 0}),
+        "Δ_g∘Δ_f keeps C2's row"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_one_hop_only_object_is_a_violation_not_agree() -> Result<(), Box<dyn std::error::Error>> {
+    // h keeps Q (so Δ_h produces C2's rows) while g drops C2, so the
+    // pipeline never produces C2. The row-space diff must compare the
+    // object only Δ_h produced — the union, not one side's objects —
+    // and report the violation, never agree.
+    let out = try_run(&[
+        "migrate",
+        EXTRA_F,
+        "--compose",
+        EXTRA_ONE_HOP_G,
+        EXTRA_ONE_HOP_H,
+        "--json",
+    ])?;
+    assert_eq!(code(&out), 3, "a violation is the highest-severity class");
+    let v = envelope("stdout", &stdout(&out))?;
+    assert_eq!(v["data"]["outcome"], json!("violation"));
+    let d = &v["data"]["disagreement"];
+    assert_eq!(
+        d["arrow"],
+        json!(null),
+        "a row-space difference names no arrow"
+    );
+    assert_eq!(d["object"], json!("C2"));
+    assert_eq!(d["row"], json!(0));
+    assert_eq!(
+        d["one_hop"],
+        json!({"object": "C2", "row": 0}),
+        "Δ_h keeps Q's row"
+    );
+    assert_eq!(
+        d["two_hop"],
+        json!({"object": "C2"}),
+        "Δ_g∘Δ_f dropped C2 — the honest absence"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_combined_budget_expires_during_cells_after_rows() -> Result<(), Box<dyn std::error::Error>> {
+    // The agreeing trio needs 2 row comparisons and 2 cell comparisons
+    // — 4 candidates in walk order. With --max-candidates 3 the third
+    // candidate is the first cell and the fourth must stop the walk as
+    // unknown with the exact explored scope; the bound is row and cell
+    // comparisons TOGETHER, never twice the requested candidates.
+    let out = try_run(&[
+        "migrate",
+        AGREEING_F,
+        "--compose",
+        G,
+        AGREEING_H,
+        "--max-candidates",
+        "3",
+        "--json",
+    ])?;
+    assert_eq!(code(&out), 0, "unknown is not a finding-bearing run");
+    let v = envelope("stdout", &stdout(&out))?;
+    assert_eq!(v["data"]["outcome"], json!("unknown"));
+    assert_eq!(
+        v["data"]["scope"],
+        json!({"rows_compared": 2, "cells_compared": 1})
+    );
+
+    // Exactly at the combined bound the whole walk fits: agree.
+    let out = try_run(&[
+        "migrate",
+        AGREEING_F,
+        "--compose",
+        G,
+        AGREEING_H,
+        "--max-candidates",
+        "4",
+        "--json",
+    ])?;
+    assert_eq!(code(&out), 0);
+    let v = envelope("stdout", &stdout(&out))?;
+    assert_eq!(v["data"]["outcome"], json!("agree"));
+    Ok(())
+}
+
+#[test]
 fn a_three_map_shape_refusal_is_labeled() -> Result<(), Box<dyn std::error::Error>> {
     // g's schema is not f's target (the h document is not even reached):
     // the maps do not meet, a labeled error naming the shapes.
