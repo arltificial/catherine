@@ -1,0 +1,15 @@
+id = "the-mirror-projects-orders-in-canonical-order"
+description = "The mirror projection, mirror JSON, and decode carry schema.orders entries sorted by (object, closure, predicates, connection, status), a document without the section projects exactly as before, and the orders artifact round-trips and canonicalizes."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "orders_round_trip_and_canonicalize" },
+    { flags = "orders_are_covered_by_the_artifact" },
+]
+shell = [
+    { command = "scripts/check-lean-contract.sh twin-builds" },
+]

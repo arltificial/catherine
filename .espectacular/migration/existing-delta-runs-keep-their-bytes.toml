@@ -1,0 +1,12 @@
+id = "existing-delta-runs-keep-their-bytes"
+description = "Migrating without --direction stays byte-identical with the pre-change delta behavior, the explicit --direction delta spelling matches it byte for byte, and sigma and pi are delta without a collapse."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "the_default_run_is_delta_and_explicit_delta_matches_byte_for_byte" },
+    { flags = "sigma_and_pi_are_delta_without_a_collapse" }
+]

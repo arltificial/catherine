@@ -1,0 +1,11 @@
+id = "a-fanning-out-source-row-is-reported-once"
+description = "One source row reaching three target rows yields exactly one duplicated-source-row finding whose witness names the source row and all three targets."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "sigma_reports_the_undelivered_row_and_the_single_fanout_finding" }
+]

@@ -1,0 +1,11 @@
+id = "an-undelivered-target-row-is-a-finding"
+description = "A target row whose fiber under the declared map is empty yields one undelivered-target-row finding carrying the executed label, and the witness names the target row."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "sigma_reports_the_undelivered_row_and_the_single_fanout_finding" }
+]

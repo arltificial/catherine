@@ -1,0 +1,11 @@
+id = "a-declared-order-is-inert-for-documents-that-do-not-use-it"
+description = "A document that declares no schema.orders entry keeps its canonical bytes and hash identical to the pre-change value and emits no new findings; an absent connection is likewise hash-neutral."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "absent_orders_are_hash_neutral" },    { flags = "absent_connection_is_hash_neutral" },
+]

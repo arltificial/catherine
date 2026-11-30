@@ -1,0 +1,12 @@
+id = "an-exhausted-composition-check-is-not-clean"
+description = "When the composition check reaches its budget the run reports unknown with the exact explored scope and never reports zero findings as a pass."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "budget_expiry_is_unknown_with_the_exact_scope" },
+    { flags = "budget_expiry_is_unknown_with_the_explored_scope" }
+]

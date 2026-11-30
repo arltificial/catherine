@@ -1,0 +1,12 @@
+id = "Π-does-not-claim-totality"
+description = "A coverage claim such as every ticket has a test stays expressible with keys and dangling findings and is never reported through --direction pi; pi without a schema map is still the labeled error."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "a_totality_claim_is_not_reported_through_pi" },
+    { flags = "no_schema_map_is_still_the_labeled_error_under_pi" }
+]

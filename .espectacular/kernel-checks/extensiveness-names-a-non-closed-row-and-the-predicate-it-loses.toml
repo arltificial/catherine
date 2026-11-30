@@ -1,0 +1,11 @@
+id = "extensiveness-names-a-non-closed-row-and-the-predicate-it-loses"
+description = "When a row satisfies a declared predicate that its closure image does not, check emits one extensiveness finding naming the closure arrow, the row, the lost predicate, and both sides, and the witness serializes its sides and predicate."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "extensiveness_fails_naming_the_row_and_the_lost_predicate" },    { flags = "extensive_witness_serializes_its_sides_and_predicate" },
+]

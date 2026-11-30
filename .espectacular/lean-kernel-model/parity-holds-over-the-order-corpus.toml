@@ -1,0 +1,11 @@
+id = "parity-holds-over-the-order-corpus"
+description = "The lean-parity oracle agrees with catherine check over the order and connection corpus (clean, extensive, monotone, forward, converse, lawful fixtures), normalized finding multisets equal, exit 0 with --check-build included."
+archetype = "CE"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+shell = [
+    { command = "scripts/check-lean-contract.sh parity" },
+]

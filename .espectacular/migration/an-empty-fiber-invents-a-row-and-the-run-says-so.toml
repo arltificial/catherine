@@ -1,0 +1,13 @@
+id = "an-empty-fiber-invents-a-row-and-the-run-says-so"
+description = "A target row with an empty fiber under the declared map yields one invented-default-row finding naming the target row and stating that its fiber is empty, including the human line."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "pi_reports_one_invented_default_row_for_the_empty_fiber" },
+    { flags = "pi_reports_one_invented_default_row_per_empty_fiber" },
+    { flags = "pi_invention_is_the_human_line" }
+]

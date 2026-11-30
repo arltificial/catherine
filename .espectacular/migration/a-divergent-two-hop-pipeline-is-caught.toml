@@ -1,0 +1,12 @@
+id = "a-divergent-two-hop-pipeline-is-caught"
+description = "When the composite h and the pipeline g∘f disagree on any row or cell, the run emits one violation naming the first differing row and both composed values; the composition law catches the divergent two-hop."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "a_divergent_two_hop_is_a_violation_naming_row_and_values" },
+    { flags = "the_composition_law_catches_the_divergent_two_hop" }
+]

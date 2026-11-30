@@ -1,0 +1,11 @@
+id = "a-non-empty-fiber-is-silent"
+description = "When every target row has at least one source row in its fiber, the pi run emits zero invented-default-row findings."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "fully_witnessed_pi_run_is_clean" }
+]

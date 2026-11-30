@@ -1,0 +1,11 @@
+id = "a-malformed-order-is-a-labeled-error"
+description = "An order naming an undeclared object, or with an ill-typed subobject, fails at that node with a labeled error and a remediation hint and never emits a finding; malformed connections are rejected the same way."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "malformed_orders_are_rejected_at_their_nodes" },    { flags = "malformed_connections_are_rejected_at_their_nodes" },
+]

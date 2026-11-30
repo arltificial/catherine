@@ -1,0 +1,11 @@
+id = "a-one-sided-failure-is-reported-as-one-sided"
+description = "When one implication of a declared Galois connection fails while the converse holds, the run emits exactly one finding for that implication naming the rows and both sides and never reports the converse as failing."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "forward_violation_reports_exactly_one_forward_finding" },    { flags = "converse_violation_reports_exactly_one_converse_finding" },
+]

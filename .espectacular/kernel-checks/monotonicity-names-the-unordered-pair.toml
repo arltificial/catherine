@@ -1,0 +1,11 @@
+id = "monotonicity-names-the-unordered-pair"
+description = "When two rows are ordered but their closure images are not, check emits one monotonicity finding naming the pair and both images, and the witness serializes the pair and both images."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "monotonicity_fails_naming_the_pair_and_both_images" },    { flags = "monotone_witness_serializes_the_pair_and_both_images" },
+]

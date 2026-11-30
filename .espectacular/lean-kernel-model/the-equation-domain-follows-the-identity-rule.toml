@@ -1,0 +1,16 @@
+id = "the-equation-domain-follows-the-identity-rule"
+description = "An endomorphic equation with an empty side (the explicit identity) parses and compiles, a violating row yields exactly one violation with the identity witness, a satisfied identity law is silent, and the completeness theorem covers the identity rule."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+    { flags = "one_sided_empty_equation_parses_and_compiles" },
+    { flags = "violating_row_emits_one_violation_with_identity_witness" },
+    { flags = "satisfied_identity_law_emits_nothing" }
+]
+shell = [
+    { command = "scripts/check-lean-contract.sh equation-completeness" },
+]
