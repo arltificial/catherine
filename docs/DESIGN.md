@@ -90,6 +90,9 @@ means stop building, write the negative result, keep the ledger.
   agent-first ergonomics*, not breadth of mathematics.
 - No wiring diagrams / string diagram rendering in v1.
 - No view-update analysis in v1 (see finding table: unupdatable is post-v1).
+- No Petri-net semantics (places, transitions, markings, firing, or the
+  reachability/soundness analysis built on them): refused at the value gate —
+  see [`ref/petri-net-refusal.md`](ref/petri-net-refusal.md).
 
 ## 3. Technology decision: Rust core → WASM, thin web UI
 

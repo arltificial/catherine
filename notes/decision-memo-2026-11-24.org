@@ -123,6 +123,7 @@ it serves or be refused.
 | a general value / multi-valued-cell type | that is a data model, not a kernel |
 | default row bounds for ~search~/~diff~ | a hint naming the bound to pass is enough; deriving bounds from the instance would change what "within bounds" means |
 | "model this conventionally" as a new finding kind | the honest verdict belongs in the ~hints~ channel, not in a new exit class |
+| Petri-net semantics (places, transitions, markings, firing, reachability, soundness) | outside the state-shape domain; the corpus's own study rejected a PN kernel (45/45 parity; the one real defect was caught by journal invariants, not by the net), and the only PN-adjacent value class — evolution of a net *definition* — is a probe subject, not a capability. Evidence: ~docs/ref/petri-net-refusal.md~ |
 
 * Open items for the owner
 1. Where does this memo live — ~docs/~ (reviewed with the other design

@@ -24,6 +24,16 @@ A proposed capability that serves none of A, B or C is refused by default.
 Beyond that the backlog does not grow by default: a new item must name the
 axis it serves, or be refused.
 
+## Refused domains
+
+Some whole domains are refused at the gate rather than merely unbuilt.
+Petri-net semantics — places, transitions, markings, firing, and the
+reachability/soundness analysis built on them — is one: it is outside the
+state-shape domain defined below, and the research corpus's own study
+rejected a Petri-net kernel. The decision, its evidence, and the conditions
+that would reopen it live in
+[`ref/petri-net-refusal.md`](ref/petri-net-refusal.md).
+
 ## "State-shape domain", defined once
 
 A domain whose claims are about the *shape and agreement of stored
