@@ -53,8 +53,11 @@ repo, no remote — hence vendored here).
   id_Spec= at the drift row. The drift case is unchanged
   (=mod_ddl_doctor=), the verdict is unchanged (exit 3).
 - =underconstraint.json= — the =catherine underconstraint= JSON envelope
-  over the 13-view glue of the same corpus (the BEFORE baseline,
-  executed at the old endomorphism spelling).
+  over the 13-view glue of the same corpus, executed at the
+  identity-law spelling (the AFTER state: 165 =parallel_paths=
+  findings, exit 6, zero mentions of the deleted endomorphisms; the
+  BEFORE baseline it replaces was 1679 findings, 1611 of them in the
+  round-trip family — see the meter table below).
 
 * Why the core-preservation laws are spelled this way
 
@@ -100,16 +103,23 @@ laws themselves are O(1): 10 equations in =adjunction.ct.json=.
 catherine underconstraint fleet.ct.json install.ct.json health.ct.json \
   intent.ct.json specs.ct.json knowledge.ct.json gates.ct.json \
   adjunction.ct.json infra.ct.json ops.ct.json decisions.ct.json \
-  claims.ct.json flow.ct.json --json   # the vendored envelope is the BEFORE baseline
+  claims.ct.json flow.ct.json --json   # the vendored envelope is the AFTER state (165 findings)
 catherine check adjunction.ct.json --human            # exit 3, see the listing above
 #+end_example
 
 (the remaining 12 view documents live in =charly/eco-views=; only
 =adjunction.ct.json= is needed to reproduce the triangle-law failures.
-The executed AFTER envelope: 165 =parallel_paths= findings, exit 6.)
+The vendored envelope IS the AFTER state: 165 =parallel_paths=
+findings, exit 6. The upstream =NOTE.org= in =charly/eco-views= carries
+the full corpus story, including the 14-doc seam-question table
+(1754 → 183) — see that file for the upstream-side narrative.)
 
 * Related
 
+- Upstream note: =NOTE.org= in =charly/eco-views= (local workspace,
+  no remote; committed there as ebf13a0) tells the same re-model from
+  the corpus side — identity-law statement, the 4 → 8 finding change
+  as visible drift, and the seam-question table 1754 → 183.
 - Disposition row: =identity-empty-path-equations=
   (=docs/ref/expressibility-dispositions.md=, status =closed= since
   0b077fa, sealing evidence: the =identity_paths= suite
