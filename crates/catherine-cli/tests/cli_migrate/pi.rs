@@ -44,6 +44,36 @@ const NO_MAP: &str = concat!(
     "/tests/fixtures/bowling.ct.json"
 );
 
+/// The Σ/Π fan-out fixture: `Repo#0` reaches `Config#0/#1/#2` and
+/// `Repo#1` only `Config#0`; `Config#3`'s fiber is empty.
+const FANOUT: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/migrate_sigma_fanout.ct.json"
+);
+
+/// The Π payload IS the fiber product (CORR-003): one anchor row per
+/// position (the position's first section, or the invented default row
+/// where the fiber is empty — `Config#3` invents nothing) plus the
+/// second section of `Config#0`'s two-row fiber, and Π's own
+/// correspondence — not Δ's four-row payload.
+#[test]
+fn pi_constructs_the_fiber_product_payload() -> Result<(), Box<dyn std::error::Error>> {
+    let out = try_run(&["migrate", FANOUT, "--direction", "pi", "--json"])?;
+    assert_eq!(code(&out), 8, "the invented default row is a finding");
+    let v = envelope("stdout", &stdout(&out))?;
+    assert_eq!(
+        v["data"]["rows"],
+        serde_json::json!({"Config": 5}),
+        "four anchors (one per position, #3 invented) plus Config#0's second section"
+    );
+    assert_eq!(
+        v["data"]["row_map"],
+        serde_json::json!({"Config": {"0": 0, "1": 4, "2": 2, "3": 3}}),
+        "the base rows anchor their positions; Repo#1's image is its own section"
+    );
+    Ok(())
+}
+
 #[test]
 fn pi_reports_one_invented_default_row_for_the_empty_fiber(
 ) -> Result<(), Box<dyn std::error::Error>> {

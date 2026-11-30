@@ -27,6 +27,7 @@ fn sigma_reports_the_undelivered_row_and_the_single_fanout_finding() -> Result<(
     assert_eq!(code(&out), 8, "an undelivered target row is lost data");
 
     let v = envelope("stdout", &stdout(&out))?;
+    sigma_payload_is_the_union(&v)?;
     let lost = lost(&v);
     assert_eq!(lost.len(), 2, "one undelivered target row + one fan-out");
 
@@ -55,6 +56,36 @@ fn sigma_reports_the_undelivered_row_and_the_single_fanout_finding() -> Result<(
             }
         }),
         "the fanning-out source row, once, naming all three targets"
+    );
+    Ok(())
+}
+
+/// The Σ payload IS the union (CORR-003): the target row set is the
+/// reached images (`Config#3`, reached by nothing, is out of it and
+/// reported), and the correspondence is Σ's own, not Δ's — Δ on the
+/// same fixture keeps all four rows and maps `Config#1` to itself.
+fn sigma_payload_is_the_union(v: &serde_json::Value) -> Result<(), Box<dyn Error>> {
+    let delta = try_run(&["migrate", FANOUT, "--json"])?;
+    let delta_v = envelope("stdout", &stdout(&delta))?;
+    assert_eq!(
+        delta_v["data"]["rows"],
+        serde_json::json!({"Config": 4}),
+        "Δ keeps every base row"
+    );
+    assert_eq!(
+        delta_v["data"]["row_map"],
+        serde_json::json!({"Config": {"0": 0, "1": 0, "2": 2, "3": 3}}),
+        "Δ's correspondence, verbatim"
+    );
+    assert_eq!(
+        v["data"]["rows"],
+        serde_json::json!({"Config": 3}),
+        "Σ's row set is the union of the reached images"
+    );
+    assert_eq!(
+        v["data"]["row_map"],
+        serde_json::json!({"Config": {"0": 0, "1": 0, "2": 2}}),
+        "Σ's correspondence: the undelivered row has no image"
     );
     Ok(())
 }

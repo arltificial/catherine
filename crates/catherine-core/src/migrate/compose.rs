@@ -206,16 +206,18 @@ struct Budget {
 }
 
 impl Budget {
-    /// Spend one row comparison; `false` when the budget expired.
+    /// Spend one row comparison; `false` when the combined budget
+    /// (row and cell comparisons together) expired.
     fn row(&mut self) -> bool {
         self.rows += 1;
-        self.rows <= self.max
+        self.rows + self.cells <= self.max
     }
 
-    /// Spend one cell comparison; `false` when the budget expired.
+    /// Spend one cell comparison; `false` when the combined budget
+    /// (row and cell comparisons together) expired.
     fn cell(&mut self) -> bool {
         self.cells += 1;
-        self.cells <= self.max
+        self.rows + self.cells <= self.max
     }
 
     /// The bounded non-answer after a row comparison expired the budget.
@@ -236,20 +238,21 @@ impl Budget {
 }
 
 /// The row-space diff: name order, then position — the first differing
-/// row wins.
+/// row wins. Both sides' objects are compared (the sorted, deduplicated
+/// union of the two instances' row spaces; a missing object is an empty
+/// row slice), so an object only one side produced is still compared.
 fn diff_rows(sides: &Sides<'_>, budget: &mut Budget) -> Option<ComposeOutcome> {
-    for (object, direct_rows) in &sides.one_hop.instance.rows {
-        let pipeline_rows = sides
-            .pipeline
-            .instance
-            .rows
-            .get(object)
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        let width = direct_rows.len().max(pipeline_rows.len());
+    let objects = union(
+        sides.one_hop.instance.rows.keys(),
+        sides.pipeline.instance.rows.keys(),
+    );
+    for object in objects {
+        let one_hop_rows = table(&sides.one_hop.instance.rows, object);
+        let two_hop_rows = table(&sides.pipeline.instance.rows, object);
+        let width = one_hop_rows.len().max(two_hop_rows.len());
         for index in 0..width {
-            let one_hop_value = direct_rows.get(index).copied();
-            let two_hop_value = pipeline_rows.get(index).copied();
+            let one_hop_value = one_hop_rows.get(index).copied();
+            let two_hop_value = two_hop_rows.get(index).copied();
             if !budget.row() {
                 return Some(budget.expired_rows());
             }
@@ -276,7 +279,6 @@ fn diff_cells(sides: &Sides<'_>, schema: &Schema, budget: &mut Budget) -> Option
     for arrow in arrows {
         let one_table = table(&sides.one_hop.instance.values, arrow);
         let pipeline_table = table(&sides.pipeline.instance.values, arrow);
-        // RED: the whole comparison short-circuits to Agree — disabled.
         // Cell tables are dense over the arrow's source object's row
         // space: the differing row is the index where they diverge.
         let width = one_table.len().max(pipeline_table.len());
@@ -295,13 +297,11 @@ fn diff_cells(sides: &Sides<'_>, schema: &Schema, budget: &mut Budget) -> Option
     None
 }
 
-/// A table over an arrow's source rows; a missing table compares as
-/// empty (an absence is itself a comparable value).
-fn table<'a>(
-    values: &'a BTreeMap<Ident, Vec<Option<RowId>>>,
-    arrow: &Ident,
-) -> &'a [Option<RowId>] {
-    values.get(arrow).map(Vec::as_slice).unwrap_or(&[])
+/// A row-addressed column over a keyed table — an arrow's transported
+/// cells or an object's rows; a missing key compares as empty (an
+/// absence is itself a comparable value).
+fn table<'a, V>(values: &'a BTreeMap<Ident, Vec<V>>, key: &Ident) -> &'a [V] {
+    values.get(key).map(Vec::as_slice).unwrap_or(&[])
 }
 
 /// The row-space disagreement: the differing row, named where it lives.

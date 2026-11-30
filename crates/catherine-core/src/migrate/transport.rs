@@ -9,16 +9,19 @@
 //! contract reads alone; every helper is deterministic (name-ordered
 //! walks) so repeated migrations build identical tables. The
 //! arrow-transport machinery lives in [`reindex`], the Σ/Π target-side
-//! fiber enumeration in [`target_side`]; both split out verbatim
+//! fiber enumeration in [`target_side`], and the Σ/Π direction-specific
+//! payload construction in [`pushforward`]; all split out verbatim
 //! (mechanical lint refactor), no behavior change.
 
 use super::{MigrationFinding, SchemaMap};
 use crate::model::{Ident, Model, RowId};
 use std::collections::BTreeMap;
 
+mod pushforward;
 mod reindex;
 mod target_side;
 
+pub(in crate::migrate) use pushforward::direction_payload;
 pub(in crate::migrate) use reindex::{build_instance, Report};
 pub(in crate::migrate) use target_side::{target_side_losses, Side};
 

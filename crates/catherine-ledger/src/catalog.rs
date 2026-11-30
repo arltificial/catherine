@@ -26,22 +26,26 @@ use catherine_core::hash::sha256_digest;
 
 mod katas;
 mod probes;
+mod probes_wave;
 
 pub use katas::expectations;
 use probes::{
     probe_composition, probe_coproduct, probe_migration, probe_naturality,
     probe_rule_lens_extracted,
 };
+use probes_wave::{probe_falsification_corpus, probe_rule_lens_selector_collision};
 
 /// The registered domain-probe ids. Probes ride the kata entry shape in
 /// their own ledger directory (design Decision 1 revised); this list is
 /// the closed set the validator recognizes.
-pub const PROBE_IDS: [&str; 5] = [
+pub const PROBE_IDS: [&str; 7] = [
     "probe-migration",
     "probe-rule-lens-extracted",
     "probe-naturality",
     "probe-composition",
     "probe-coproduct",
+    "probe-rule-lens-selector-collision",
+    "probe-falsification-corpus",
 ];
 
 /// Whether the id names a registered domain probe.
@@ -59,6 +63,8 @@ pub fn probe_expectations(probe_id: &str) -> Vec<Expectation> {
         "probe-naturality" => probe_naturality(),
         "probe-composition" => probe_composition(),
         "probe-coproduct" => probe_coproduct(),
+        "probe-rule-lens-selector-collision" => probe_rule_lens_selector_collision(),
+        "probe-falsification-corpus" => probe_falsification_corpus(),
         _ => Vec::new(),
     }
 }

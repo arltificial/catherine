@@ -36,6 +36,26 @@ const G: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/tests/fixtures/gap_suite/migrate_compose_g.ct.json"
 );
+const EXTRA_F: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/gap_suite/migrate_compose_extra_f.ct.json"
+);
+const EXTRA_PIPELINE_G: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/gap_suite/migrate_compose_extra_pipeline_g.ct.json"
+);
+const EXTRA_PIPELINE_H: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/gap_suite/migrate_compose_extra_pipeline_h.ct.json"
+);
+const EXTRA_ONE_HOP_G: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/gap_suite/migrate_compose_extra_one_hop_g.ct.json"
+);
+const EXTRA_ONE_HOP_H: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/gap_suite/migrate_compose_extra_one_hop_h.ct.json"
+);
 
 #[test]
 fn a_divergent_two_hop_is_a_violation_naming_row_and_values(

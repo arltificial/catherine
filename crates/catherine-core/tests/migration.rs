@@ -8,7 +8,7 @@
 
 use catherine_core::findings::EpistemicLabel;
 use catherine_core::migrate::{
-    lost_data, pi, reindex, round_trip, MigrationFinding, MigrationFindingKind,
+    lost_data, pi, reindex, round_trip, sigma, MigrationFinding, MigrationFindingKind,
 };
 use catherine_core::model::{Ident, Model, Path, RowId, Schema, SchemaMap};
 use catherine_core::parse::parse;
@@ -264,55 +264,8 @@ fn an_identity_round_trip_over_a_kept_object_yields_no_proof() {
     );
 }
 
-// ── Π pushforward (add-sigma-pi-migration task 2, catherine-y95) ─────
-// The product over each collapsing target row's fiber: every empty
-// fiber is the terminal element — the target carries a row no source
-// row produced, named once per invented row.
-
-/// A document whose map collapses `Config` and `Repo` into `Config`:
-/// `Config#2` has no source row in its fiber (no Repo pins pin3 there),
-/// so Π invents one default row and nothing else.
-const PI_EMPTY_FIBER_DOC: &str = r#"{
-  "format_version": "1.6",
-  "schema": {
-    "objects": ["Config", "Repo"],
-    "arrows": [{"name": "pin", "src": "Repo", "tgt": "Config"}],
-    "equations": []
-  },
-  "instance": {
-    "rows": {"Config": ["c0", "c1", "c2"], "Repo": ["r0", "r1"]},
-    "tables": {"pin": {"r0": "c0", "r1": "c1"}}
-  },
-  "schema_map": {
-    "target_schema": {
-      "objects": ["Config"],
-      "arrows": [{"name": "pin", "src": "Config", "tgt": "Config"}],
-      "equations": []
-    },
-    "objects": {"Config": "Config", "Repo": "Config"},
-    "arrows": {"pin": ["pin"]}
-  }
-}"#;
-
-#[test]
-fn pi_reports_one_invented_default_row_per_empty_fiber() {
-    let model = parse(PI_EMPTY_FIBER_DOC).insist("fixture parses");
-    let outcome = pi(&model).insist("the document declares a schema map");
-    let invented: Vec<_> = outcome
-        .lost
-        .iter()
-        .filter(|f| matches!(f.kind, MigrationFindingKind::InventedDefaultRow { .. }))
-        .collect();
-    assert_eq!(invented.len(), 1, "exactly one invented default row");
-    assert_eq!(invented[0].label, EpistemicLabel::Executed);
-    match &invented[0].kind {
-        MigrationFindingKind::InventedDefaultRow { object, row } => {
-            assert_eq!(object.0, "Config");
-            assert_eq!(row.0, 2, "the empty fiber's target row is named");
-        }
-        other => panic!("unexpected kind: {other:?}"),
-    }
-}
+#[path = "migration/pushforwards.rs"]
+mod pushforwards;
 
 #[path = "migration/composition.rs"]
 mod composition;

@@ -89,7 +89,12 @@ are recorded in the ledger entries at run time:
 | `fixtures/probes/rule-lens/selector-state-rules.ct.json` | frozen `selector-state.ct.json` + 6 transcription rules |
 | `fixtures/probes/rule-lens/selector-state-rules-floor.ct.json` | floor `selector-state-floor.ct.json` + empty capture table → 0 rules |
 | `fixtures/probes/rule-lens/selector-state-rules-seed-s1.ct.json` | seed S1 model + 8 transcription rules (3 collided selectors + `bench-seed/s1`) |
-| `fixtures/probes/rule-lens/selector-state-rules-seed-s2.ct.json` | seed S2 model, same derivation (the dangling cell stays in the instance tables) |
+
+(S2 has no derived rules model: the S2 run pointed `catherine rules`
+directly at the frozen kw9.11 seed —
+`fixtures/probes/bench/seeds/selector-state-seed-s2.ct.json` verbatim,
+whose declared rule surface carries the dangling `capture_artifact` cell —
+so there was nothing to derive.)
 
 Custody separation (unchanged from the bench): `census.json` is scoring-only
 ground truth — no arm consumes it. The slice rows in `slice.json` are the

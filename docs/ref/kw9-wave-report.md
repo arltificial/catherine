@@ -136,14 +136,18 @@ expressibility is over a **declared rule table** (a transcription of stored
 cells reached mechanically through the projection bridge), not over stored
 instance rows on the check surface — the `check` surface's silence
 (disposition row `selector-collision-claims`) is unchanged by this probe;
-the row's disposition cell was left as registered because its sealing
-protocol requires the flip to land inside the change that commits the
-ledger artifact and the gap-suite case update (the suite's `closed`
-evidence must be git-tracked), and this ticket is pre-committed to a single
-RED commit — the flip recipe: extend the case's `observe` to the
-`catherine rules … --project` run (exit 3, key witness, exit-0 →
-`Cleared`), flip the row to `closed`, and cite
-`ledger/probes/rule-lens/0002-cbc51930.json` as sealing evidence. Second,
+the rule-lens surface stating the claim is what closes the row. The flip
+has **landed**: the disposition row is `closed`
+(`docs/ref/expressibility-dispositions.md`, evidence `0b077fa` sealing
+`ledger/probes/rule-lens/0002-cbc51930.json`), and the gap-suite case
+`selector-collision-claims`
+(`crates/catherine-cli/tests/expressibility_gaps/cases/analysis.rs`,
+`rules_collision_claims`) implements the registered recipe — the case's
+`observe` chain keeps the `check` run's silence, then runs
+`catherine rules selector_collision_claims.ct.json --project Capture
+--columns partition --action digest --json` and requires exit 3 with
+`violation`/`executed` findings carrying the two-rows key-collision
+witness; an exit 0 there re-opens the row. Second,
 the parity verdict here is the *good* outcome: the conventional census and
 the policy machinery agree on all three instances — differentiation was
 never the question; expressibility was, and it is now demonstrated once,

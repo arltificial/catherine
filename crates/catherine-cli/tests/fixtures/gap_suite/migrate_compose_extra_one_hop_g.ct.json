@@ -1,0 +1,21 @@
+{
+  "format_version": "1.1",
+  "schema": {
+    "objects": ["C1", "C2"],
+    "arrows": [],
+    "equations": []
+  },
+  "instance": {
+    "rows": { "C1": ["x0"], "C2": ["y0"] },
+    "tables": {}
+  },
+  "schema_map": {
+    "target_schema": {
+      "objects": ["C1", "C2"],
+      "arrows": [],
+      "equations": []
+    },
+    "objects": { "C1": "C1", "C2": null },
+    "arrows": {}
+  }
+}

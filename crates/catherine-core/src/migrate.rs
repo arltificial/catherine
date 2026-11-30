@@ -37,7 +37,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 mod transport;
-use transport::{build_instance, build_row_map, lost_cells_of, target_side_losses, Report, Side};
+use transport::{
+    build_instance, build_row_map, direction_payload, lost_cells_of, target_side_losses, Report,
+    Side,
+};
 
 mod compose;
 pub use compose::{compose, ComposeDisagreement, ComposeOutcome, ComposeSchemaMismatch};
@@ -243,48 +246,62 @@ pub fn reindex(model: &Model) -> Option<MigrationOutcome> {
 }
 
 /// Which pushforward one reindex executes — the engine-side spelling of
-/// the runner's `--direction`. The transport is shared; only the
-/// target-side fiber enumeration is direction-conditional.
+/// the runner's `--direction`. The transport is shared; the target-side
+/// fiber enumeration and the payload construction are
+/// direction-conditional.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pushforward {
     /// The default reindex (byte-identical with every pre-`--direction`
     /// invocation).
     Delta,
-    /// The union: its two target-side findings.
+    /// The union: its two target-side findings, and the union's payload
+    /// (CORR-003).
     Sigma,
-    /// The product: its invented-default finding (catherine-y95).
+    /// The product: its invented-default finding, and the product's
+    /// payload (catherine-y95, CORR-003).
     Pi,
 }
 
-/// The Σ pushforward (add-sigma-pi-migration): the same transport as Δ —
-/// the union's target row space is the base preimage's rows, the same
-/// enumeration Δ addresses target rows by — with the union's two
-/// target-side failures enumerated on top of the shared machinery's
-/// findings: an `undelivered_target_row` per target row whose fiber is
-/// empty (no source row delivers it), and one `duplicated_source_row`
-/// per source row reaching several target rows, naming all of them.
-/// A target with a single preimage has no collapse and no fibers, so
-/// Σ ≡ Δ there: neither finding can arise.
+/// The Σ pushforward (add-sigma-pi-migration): the union. Its payload
+/// (CORR-003) is the union of the reached images — the target rows some
+/// source row delivers, each carrying the summed cells of its fiber, a
+/// fanning-out source row landing in every row it reaches — and its
+/// findings are the union's two target-side failures: an
+/// `undelivered_target_row` per target row whose fiber is empty (no
+/// source row delivers it, so it is not part of the union) and one
+/// `duplicated_source_row` per source row reaching several target
+/// rows, naming all of them. A target with a single preimage has no
+/// collapse and no fibers, so Σ ≡ Δ there: neither finding can arise
+/// and the payload is Δ's verbatim.
 pub fn sigma(model: &Model) -> Option<MigrationOutcome> {
     reindex_along(model, Pushforward::Sigma)
 }
 
 /// The Π pushforward (catherine-y95): the product over each target
-/// row's fiber. A product over an EMPTY fiber is the terminal element,
-/// so Π INVENTS a default row where no source row supplied one — the
-/// opposite failure of Δ (which loses) and Σ (which duplicates or
-/// leaves empty). One `invented_default_row` per empty fiber, naming
-/// the target row. Single-preimage targets are inert: no collapse, no
-/// fibers, no findings. Π deliberately does NOT report totality claims
-/// ("every X has a Y") — those are keys+dangling's job, and borrowing
-/// Π for them would be a right answer for the wrong reason.
+/// row's fiber. Its payload (CORR-003) is the fiber product — one
+/// anchor row per target position (the fiber's first section, or the
+/// invented default row where the fiber is empty) plus one row per
+/// further section, each carrying its components' cells. A product
+/// over an EMPTY fiber is the terminal element, so Π INVENTS a default
+/// row where no source row supplied one — the opposite failure of Δ
+/// (which loses) and Σ (which duplicates or leaves empty). One
+/// `invented_default_row` per empty fiber, naming the target row.
+/// Single-preimage targets are inert: no collapse, no fibers, no
+/// findings, and the payload is Δ's verbatim. Π deliberately does NOT
+/// report totality claims ("every X has a Y") — those are
+/// keys+dangling's job, and borrowing Π for them would be a right
+/// answer for the wrong reason.
 pub fn pi(model: &Model) -> Option<MigrationOutcome> {
     reindex_along(model, Pushforward::Pi)
 }
 
 /// One execution path for all three pushforwards: the transport is
-/// shared, and only the target-side fiber enumeration is
-/// direction-conditional.
+/// shared — the shared findings (null drops, lost rows and cells) are
+/// the Δ build's — and the target-side fiber enumeration plus the
+/// payload construction are direction-conditional: Δ's reindex is
+/// byte-identical with every pre-`--direction` invocation; Σ rebuilds
+/// the collapsing targets' payload as the union, Π as the product
+/// (CORR-003).
 fn reindex_along(model: &Model, pushforward: Pushforward) -> Option<MigrationOutcome> {
     let map = model.schema_map.as_ref()?;
     let mut lost = Vec::new();
@@ -298,20 +315,45 @@ fn reindex_along(model: &Model, pushforward: Pushforward) -> Option<MigrationOut
             lost: &mut lost,
         },
     );
-    if let Pushforward::Sigma | Pushforward::Pi = pushforward {
-        let side = match pushforward {
-            Pushforward::Sigma => Side::Sigma,
-            Pushforward::Pi => Side::Pi,
-            Pushforward::Delta => unreachable!("matched above"),
-        };
-        lost.extend(target_side_losses(map, model, side));
-    }
-    lost.sort();
-    Some(MigrationOutcome {
+    let delta = MigrationOutcome {
         instance,
         row_map,
         lost,
-    })
+    };
+    if let Pushforward::Sigma | Pushforward::Pi = pushforward {
+        return Some(direction_outcome(model, map, delta, side_of(pushforward)));
+    }
+    Some(sort_lost(delta))
+}
+
+/// The Δ outcome with its lost-data report sorted — the engine's
+/// deterministic enumeration order.
+fn sort_lost(mut delta: MigrationOutcome) -> MigrationOutcome {
+    delta.lost.sort();
+    delta
+}
+
+/// The engine-side spelling of the runner's `--direction` as the
+/// transport's `Side` — Δ has no target-side enumeration.
+fn side_of(pushforward: Pushforward) -> Side {
+    match pushforward {
+        Pushforward::Sigma => Side::Sigma,
+        Pushforward::Pi => Side::Pi,
+        Pushforward::Delta => unreachable!("Δ has no target-side enumeration"),
+    }
+}
+
+/// The Σ/Π tail of the shared transport: the direction's target-side
+/// findings ride on the shared lost data, and the collapsing targets'
+/// payload is rebuilt per the direction (CORR-003).
+fn direction_outcome(
+    model: &Model,
+    map: &SchemaMap,
+    mut delta: MigrationOutcome,
+    side: Side,
+) -> MigrationOutcome {
+    delta.lost.extend(target_side_losses(map, model, side));
+    sort_lost(direction_payload(model, map, delta, side))
 }
 
 /// The lost-data enumeration only (the `lost` field of [`reindex`]).

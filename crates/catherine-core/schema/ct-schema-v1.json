@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "catherine/ct-schema-v1.json",
   "title": "Catherine model document v1 (.ct.json)",
-  "description": "Syntactic surface of the Catherine model document format v1. This artifact covers ONLY the schema-expressible checks: missing required fields, JSON type mismatches, the equation status enum, ident-pattern violations, array-length bounds (e.g. exactly two pullback legs), and duplicate array-identifiers (via uniqueItems). Semantic checks that cross-reference user declarations — unknown arrows in equation paths (unknown_arrow), ill-typed equations whose path endpoints do not match (ill_typed_equation), key declaredness/source typing (invalid_key), coproduct declaredness/injection typing (invalid_coproduct), and pullback apex/leg/cospan typing (invalid_pullback) — remain kernel-side (crates/catherine-core parse). Unknown major format_version values are also kernel-side: this artifact accepts any MAJOR.MINOR shape, the parser accepts only majors it knows (v1), so editors can validate shape offline while the kernel remains the version authority. Unknown fields are rejected with the kernel-side `unknown_field` code at every defined node; `additionalProperties: false` mirrors that rule wherever the artifact declares an object shape (map-valued sections stay open by design).",
+  "description": "Syntactic surface of the Catherine model document format v1. This artifact covers ONLY the schema-expressible checks: missing required fields, JSON type mismatches, the equation status enum, ident-pattern violations, array-length bounds (e.g. exactly two pullback legs), and duplicate array-identifiers (via uniqueItems). Semantic checks that cross-reference user declarations — unknown arrows in equation paths (unknown_arrow), ill-typed equations whose path endpoints do not match (ill_typed_equation), key declaredness/source typing (invalid_key), coproduct declaredness/injection typing (invalid_coproduct), pullback apex/leg/cospan typing (invalid_pullback), and order declaredness/closure typing/predicate-arrow typing (invalid_order) — remain kernel-side (crates/catherine-core parse). Unknown major format_version values are also kernel-side: this artifact accepts any MAJOR.MINOR shape, the parser accepts only majors it knows (v1), so editors can validate shape offline while the kernel remains the version authority. Unknown fields are rejected with the kernel-side `unknown_field` code at every defined node; `additionalProperties: false` mirrors that rule wherever the artifact declares an object shape (map-valued sections stay open by design).",
   "type": "object",
   "required": ["format_version", "schema", "instance"],
   "additionalProperties": false,
@@ -67,6 +67,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/pullback" },
           "description": "Additive 1.6 (pullback checks, add-pullback-checks): pullback squares — an apex with two legs and a cospan of two arrows sharing one target. The editor checks shape only here: exactly two legs, exactly two cospan arrows, and duplicate-free lists. Apex and arrow declaredness, the legs' sourcing at the apex, and the cospan's common target remain kernel-side (invalid_pullback). An absent or empty list is hash-neutral."
+        },
+        "orders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/order" },
+          "description": "Additive 1.8 (declared object orders, add-declared-object-orders): a predicate family over one object, the closure endomorphism whose laws are executed over it, and an optional Galois connection to an ordered peer (additive 1.9). The editor checks shape only here: non-empty family of non-empty ident lists, and the connection's peer/f/g idents. Object and arrow declaredness, the closure's endomorphism typing, the predicate arrows' shared target, and a connection peer carrying its own order entry remain kernel-side (invalid_order). An absent or empty list is hash-neutral."
         }
       }
     },
@@ -157,6 +162,11 @@
               "type": "array",
               "items": { "$ref": "#/$defs/pullback" },
               "description": "A target schema may declare pullbacks; they are validated by the same kernel passes (invalid_pullback)."
+            },
+            "orders": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/order" },
+              "description": "A target schema may declare orders (and their connections); they are validated by the same kernel passes (invalid_order)."
             }
           }
         },
@@ -333,6 +343,57 @@
         "status": {
           "enum": ["proposed", "accepted"],
           "description": "Defaults to accepted when absent; proposed pullbacks are questions, never constraints on satisfiability."
+        }
+      }
+    },
+    "order": {
+      "type": "object",
+      "required": ["object", "closure", "predicates"],
+      "additionalProperties": false,
+      "properties": {
+        "object": {
+          "$ref": "#/$defs/ident",
+          "description": "The object the preorder ranges over. Declaredness is kernel-side (invalid_order)."
+        },
+        "closure": {
+          "$ref": "#/$defs/ident",
+          "description": "The closure endomorphism whose laws are executed over the order. Declaredness and endomorphism typing are kernel-side (invalid_order)."
+        },
+        "predicates": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/ident" },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "One predicate: a non-empty, duplicate-free arrow list (the keys' arrow-set grammar editor-side here; declaredness, sourcing, and the shared target are kernel-side as invalid_order)."
+          },
+          "minItems": 1,
+          "description": "The predicate family: non-empty (both editor-side here, kernel-side as invalid_order); the family's index is the predicate's identity."
+        },
+        "connection": {
+          "type": "object",
+          "required": ["peer", "f", "g"],
+          "additionalProperties": false,
+          "properties": {
+            "peer": {
+              "$ref": "#/$defs/ident",
+              "description": "The peer object `B` the connection runs to — it must carry its own order entry, kernel-side (invalid_order)."
+            },
+            "f": {
+              "$ref": "#/$defs/ident",
+              "description": "The left adjoint `f: A→B`; declaredness and typing are kernel-side (invalid_order)."
+            },
+            "g": {
+              "$ref": "#/$defs/ident",
+              "description": "The right adjoint `g: B→A`; declaredness and typing are kernel-side (invalid_order)."
+            }
+          },
+          "description": "Additive 1.9 (Galois connection): `f ⊣ g` between this order's object and an ordered peer; the two implication verdicts are executed kernel-side."
+        },
+        "status": {
+          "enum": ["proposed", "accepted"],
+          "description": "Defaults to accepted when absent; proposed orders are questions, never constraints on satisfiability."
         }
       }
     },

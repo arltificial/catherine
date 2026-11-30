@@ -59,7 +59,8 @@ python3 prototype/rule_lens_probe_derive.py \
   --out fixtures/probes/rule-lens/selector-state-rules.ct.json
 # and the same invocation with --from …selector-state-floor.ct.json → …rules-floor…
 # and with --from fixtures/probes/bench/seeds/selector-state-seed-s1.ct.json → …rules-seed-s1…
-# and with --from fixtures/probes/bench/seeds/selector-state-seed-s2.ct.json → …rules-seed-s2…
+# (seed S2 needs no derived rules file — the executed run used the
+# projection bridge over the frozen seed directly, as arms.md records)
 ```
 
 Commands:

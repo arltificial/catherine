@@ -225,7 +225,7 @@ fn cell_value(ctx: &Ctx<'_>, arrow: &Ident, index: usize, tgt_image: &Ident) -> 
 }
 
 /// The end object of a target path (`None` when an arrow is undeclared).
-fn path_endpoint<'a>(target: &'a Schema, path: &Path) -> Option<&'a Ident> {
+pub(in crate::migrate) fn path_endpoint<'a>(target: &'a Schema, path: &Path) -> Option<&'a Ident> {
     path.0
         .last()
         .and_then(|name| target.arrows.get(name))

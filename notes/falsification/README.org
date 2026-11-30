@@ -168,11 +168,18 @@ run at pre-registration time.
 
 Ledger: =ledger/probes/falsification/0001-686da68e.json= (control: floor +
 benign negative control + spine-only row, verdict =killed=) and
-=0002-76bd1455.json= (the probe entry embedding this battery verbatim).
-Raw transcripts: =/tmp/abx-host.log=, =/tmp/abx-arm1.log=,
-=/tmp/abx-arm2.log=, =/tmp/abx-decor.log=. Arm (ii) run outputs:
-=fixtures/falsification/baseline2/{facts,out}/= (untracked, reproducible
-from the recorded commands). Executed host binary:
+=0002-76bd1455.json= (the probe entry embedding this battery verbatim),
+superseded 2026-11-30 (ticket catherine-8f4) by =0003-9197aed3.json= /
+=0004-dd215186.json= — the custody repair (arm (i)'s executed checker
+bytes were never committed; the committed
+=fixtures/falsification/baseline1/trace_checker.py=
+=sha256:53adfbb40544202a143c0212ee72a8c48f93c8228557c87a362cfaa780efaf6d=
+reproduces every recorded detection verbatim), the repo-root-relative
+arm-(ii) commands, the corrected =viol_tri_*= relation attribution, and
+the completed decorated battery. The entry commands (not /tmp
+transcripts) are the record of what ran; arm (ii) run outputs:
+=fixtures/falsification/baseline2/{facts,out}/= (committed facts;
+reproducible from the recorded commands). Executed host binary:
 =target/debug/catherine= (cargo build), sha256
 =6124b1912b5e200fac7a7b5f442ab1f8a68f83587504d51a4c472ec463e65d02=, built
 once before the battery and not rebuilt afterwards; other agents'
@@ -237,6 +244,17 @@ Scope caveat recorded in the entry: the JSON syntax keys and the binary's
 fixed finding rendering are not strippable without touching other tickets'
 files; the test covers the prose and the baseline-encoding comparison,
 which is the survey's actual question.
+
+Custody note (2026-11-30, ticket catherine-8f4): the original run recorded
+decorated trace-checker execution for D1 and the negative control only and
+cited an uncommitted /tmp transcript; the committed checker
+(=sha256:53adfbb4…=) has since been executed over the FULL decorated
+battery — floor, d1, d2, d3, d4, negctrl — with every output recorded
+verbatim in the superseding entry =0004-dd215186.json= (byte-identical to
+the canonical battery on every row, and the decorated arm-(ii) runs
+re-executed identically over the committed =dec-*= fact dirs). The
+"byte-identical on every arm" claim above is now backed by the committed
+checker and the sealed record, not by the original transcript.
 
 ### Discrepancies (recorded, never silent)
 
