@@ -14,7 +14,8 @@ provisioned through elan. The kernel modules mirror the Rust shapes and
 ordering contracts:
 
 - `Catherine.Schema` — identifiers, dense row ids, paths, arrows,
-  equations, keys, coproducts, declared pullback squares,
+  equations, keys, coproducts, declared pullback squares, declared row
+  orders with their optional Galois connections (formats 1.8–1.9),
   `accepted`/`proposed` constraint status, and total lookups.
 - `Catherine.Instance` — `RawInstance` to `TypedInstance`; `build` is
   total and typing-enforcing, with each raw cell landing in exactly one
@@ -22,11 +23,14 @@ ordering contracts:
   typing-violation report.
 - `Catherine.EvalPath` — `compose`, with `Option` short-circuit on any
   unresolved cell; an empty path is the identity.
-- `Catherine.Check` — dangling, equation, key, coproduct, and pullback
-  findings (the square's commutes, covers, and unique verdicts, including
-  the dangling-leg and dangling-cospan undecidability rules), plus the
-  typing-violated-cell accounting that suppresses duplicate dangling
-  reports, sorted under the taxonomy order.
+- `Catherine.Check` — dangling, equation, key, coproduct, pullback, and
+  order findings (the square's commutes, covers, and unique verdicts,
+  including the dangling-leg and dangling-cospan undecidability rules;
+  the order's extensiveness and monotonicity verdicts and both
+  Galois-connection implications, formats 1.8–1.9; an equation's domain
+  comes from its first non-empty side, the empty side being the explicit
+  identity, format 1.7), plus the typing-violated-cell accounting that
+  suppresses duplicate dangling reports, sorted under the taxonomy order.
 - `Catherine.Findings` — the five finding kinds with mandatory witnesses,
   the naturality witness shape (defined but never produced by `check`),
   the pullback witness arms (commutes, covers, unique; produced by
@@ -62,13 +66,17 @@ of the walk:
 
 - `Catherine.Proofs.soundness` — every finding in `check schema inst`
   carries its semantic witness: an equation violation on an applicable
-  row whose composites both resolve and differ; a key collision between
-  two distinct ascending rows with an equal resolved tuple; a coproduct
+  row whose composites both resolve and differ (the domain taken from
+  the first non-empty side, format 1.7); a key collision between two
+  distinct ascending rows with an equal resolved tuple; a coproduct
   coverage or disjointness failure under the complete-image accounting;
-  a dangling cell that is unresolved and not typing-accounted; or a
+  a dangling cell that is unresolved and not typing-accounted; a
   pullback verdict failure (commutes with both disagreeing composed
   values, covers with an uncovered fiber pair, unique with two rows
-  sharing a projection).
+  sharing a projection); or an order verdict failure (extensiveness on
+  a row whose resolved image loses a predicate, monotonicity on an
+  ordered pair whose images are unordered, or a forward or converse
+  Galois-connection implication over resolved cells).
 - `Catherine.Proofs.equation_completeness` — for any equation index and
   any applicable row whose lhs and rhs composites both succeed and
   differ, `check` contains the exact equation violation, with the status
@@ -91,9 +99,11 @@ declaration. A proof claim cannot be accepted on trust.
 
 ## What it does not claim
 
-- **No keys, coproducts, or pullbacks completeness theorem is claimed.**
-  Their findings are covered by soundness, but the completeness theorems
-  are deferred (design Decision 3). Equation completeness is the only
+- **No keys, coproducts, pullbacks, or orders completeness theorem is
+  claimed.** Their findings are covered by soundness, but the
+  completeness theorems are deferred (design Decision 3; the order
+  family's deferral is design Decision 4 of
+  `extend-lean-twin-format19`). Equation completeness is the only
   completeness claim.
 - **Duplicate-projection and coverage verdicts are modeled over the
   parsed presentation only.** Shape-invalid programmatic declarations
@@ -193,26 +203,29 @@ A Rust `check` exit of `1` is not an oracle failure: it is the
 A fresh run on the current tree reports:
 
 ```text
-total=193 rust_checkable=183 skipped_parse=10 lean_only_presentation=1
-trivially_agreeing=103 findings_bearing_agreeing=81 divergences=0
+total=209 rust_checkable=198 skipped_parse=11 lean_only_presentation=1
+trivially_agreeing=113 findings_bearing_agreeing=86 divergences=0
 build_mismatches=0
 ```
 
-- The corpus is the 193 `*.ct.json` documents currently under
+- The corpus is the 209 `*.ct.json` documents currently under
   `fixtures/{katas,parity,probes}/**`. The list is enumerated at run
   time; no expected count or skip list is hardcoded.
-- 183 documents are compared against `catherine check --json`.
-- 10 are recorded as `skipped_parse` because the Rust parser/build
-  rejects them: nine malformed or unbuildable fixtures, plus
+- 198 documents are compared against `catherine check --json`.
+- 11 are recorded as `skipped_parse` because the Rust parser/build
+  rejects them: ten malformed or unbuildable fixtures, plus
   `parity/typing_violation`, the one presentation-route fixture. Its
   `expected.json` declares `"route": "presentation"`, so the oracle
   asserts that Rust rejects it and compares Lean findings against the
   expected outcomes instead.
-- The agreement split is 102 trivially agreeing (no findings on either
-  side; this includes the presentation fixture) and 81 findings-bearing
-  agreeing (102 + 81 = the 183 Rust-compared documents).
-- `--check-build` reports zero build mismatches across the eight
-  `fixtures/parity/*` cases.
+- The agreement split is 113 trivially agreeing (no findings on either
+  side; this includes the presentation fixture) and 86 findings-bearing
+  agreeing (113 + 86 = the 198 Rust-compared documents).
+- `--check-build` reports zero build mismatches across the fifteen
+  `fixtures/parity/*` cases (the seven 1.7–1.9 fixtures
+  `identity_arrow`, `orders_clean`, `order_extensive`, `order_monotone`,
+  `connection_forward`, `connection_converse`, `connection_lawful`
+  pin the new families).
 
 ## Divergence protocol
 

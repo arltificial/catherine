@@ -643,6 +643,254 @@ private theorem mem_pullbackFindings_forward (schema : Schema)
                           beq_iff_eq.mp htarget, of_decide_eq_false hcont⟩
                   · simp [hfa, hgb, htarget] at hfind
 
+/-- Membership in `Check.orderFindings` yields the semantic witness of
+one of the order verdicts (extensiveness, monotonicity, connection
+implication), under the declaration's status label. -/
+private theorem mem_orderFindings_forward (schema : Schema)
+    (inst : Instance.TypedInstance) {finding : Finding} :
+    finding ∈ Check.orderFindings schema inst →
+      ∃ (index : Nat) (order : Order) (w : OrderWitness),
+        schema.orders[index]? = some order ∧
+        finding.label = labelFor order.status ∧
+        finding.kind = .violation (.order w) ∧
+        OrderWitnessSemantic schema inst order w := by
+  intro h
+  rw [Check.orderFindings, mem_flatten_mapIdx] at h
+  obtain ⟨index, order, hidx, hmem⟩ := h
+  dsimp only at hmem
+  rw [List.mem_append, List.mem_append] at hmem
+  rcases hmem with (hext | hmono) | hconn
+  · unfold Check.extensiveFindings at hext
+    rcases hwalk : Check.walkOf inst order with _ | walk
+    · simp [hwalk] at hext
+    · rw [hwalk] at hext
+      dsimp only at hext
+      rw [List.mem_flatMap] at hext
+      obtain ⟨row, _hrow, hrow⟩ := hext
+      rcases himg : Check.Walk.image walk row with _ | image
+      · simp [himg] at hrow
+      · rw [himg] at hrow
+        dsimp only at hrow
+        rw [mem_flatten_mapIdx] at hrow
+        obtain ⟨pi, predicate, hpidx, hpred⟩ := hrow
+        rcases hholds : walk.fiber.holds[pi]? with _ | holds
+        · rw [hholds] at hpred; dsimp only at hpred; simp at hpred
+        · rw [hholds] at hpred
+          dsimp only at hpred
+          -- the walk's fiber is the object's compiled fiber, so the
+          -- pi-th hold function is the predicate's truth lookup
+          have hfiber : Check.fiberOf inst order.object order.predicates
+              = some walk.fiber := by
+            unfold Check.walkOf at hwalk
+            rcases hcl :
+              inst.tables.find? (fun entry => entry.1 == order.closure)
+              with _ | closureEntry
+            · rw [hcl] at hwalk; dsimp only at hwalk; simp at hwalk
+            · rw [hcl] at hwalk
+              dsimp only at hwalk
+              rcases hfb : Check.fiberOf inst order.object order.predicates
+                with _ | fiber
+              · rw [hfb] at hwalk; dsimp only at hwalk; simp at hwalk
+              · rw [hfb] at hwalk
+                dsimp only at hwalk
+                simp only [Option.some.injEq] at hwalk
+                exact by rw [← hwalk]
+          by_cases hcond : (holds row && !holds image) = true
+          · rw [if_pos hcond] at hpred
+            rw [List.mem_singleton] at hpred
+            rw [Bool.and_eq_true] at hcond
+            obtain ⟨hpe, hnot⟩ := hcond
+            have hholdsEq : holds = Check.memberHolds inst predicate := by
+              have hmap : walk.fiber.holds[pi]?
+                  = (order.predicates.map
+                      (fun member => Check.memberHolds inst member))[pi]? := by
+                unfold Check.fiberOf at hfiber
+                rcases hrows : Schema.rowCount? inst.rows order.object
+                  with _ | rows
+                · rw [hrows] at hfiber; dsimp only at hfiber; simp at hfiber
+                · rw [hrows] at hfiber
+                  dsimp only at hfiber
+                  simp only [Option.some.injEq] at hfiber
+                  rw [← hfiber]
+              rw [hmap, List.getElem?_map, hpidx] at hholds
+              simp only [Option.map_some, Option.some.injEq] at hholds
+              exact hholds.symm
+            have himageFalse : Check.memberHolds inst predicate image = false := by
+              rw [← hholdsEq]
+              cases him : holds image with
+              | false => rfl
+              | true => rw [him] at hnot; simp at hnot
+            refine ⟨index, order, .extensive
+              { order := index, closure := order.closure, row := row,
+                predicate := predicate, image := image }, hidx, ?_, ?_, ?_⟩
+            · rw [hpred]
+            · rw [hpred]
+            · refine ⟨walk, hwalk, himg, ?_, ?_, himageFalse⟩
+              · obtain ⟨hLt, hEq⟩ := List.getElem?_eq_some_iff.mp hpidx
+                rw [← hEq]
+                exact List.getElem_mem hLt
+              · rw [← hholdsEq]
+                exact hpe
+          · rw [if_neg hcond] at hpred
+            simp at hpred
+  · unfold Check.monotoneFindings at hmono
+    rcases hwalk : Check.walkOf inst order with _ | walk
+    · rw [hwalk] at hmono; dsimp only at hmono; simp at hmono
+    · rw [hwalk] at hmono
+      dsimp only at hmono
+      rw [List.mem_flatMap] at hmono
+      obtain ⟨x, _hx, hx⟩ := hmono
+      rw [List.mem_filterMap] at hx
+      obtain ⟨y, _hy, hy⟩ := hx
+      cases hxy : (x == y) with
+      | true => simp [hxy] at hy
+      | false =>
+        rw [hxy] at hy
+        simp only [Bool.false_eq_true, ite_false] at hy
+        rcases himgx : Check.Walk.image walk x with _ | clx
+        · rw [himgx] at hy; dsimp only at hy; simp at hy
+        · rcases himgy : Check.Walk.image walk y with _ | cly
+          · rw [himgx, himgy] at hy; dsimp only at hy; simp at hy
+          · rw [himgx, himgy] at hy
+            dsimp only at hy
+            by_cases hcond :
+              (Check.Walk.ordered walk x y &&
+                !Check.Walk.ordered walk clx cly) = true
+            · rw [if_pos hcond] at hy
+              simp only [Option.some.injEq] at hy
+              rw [Bool.and_eq_true] at hcond
+              obtain ⟨hpxy, hnot⟩ := hcond
+              have hclyFalse : Check.Walk.ordered walk clx cly = false := by
+                cases him : Check.Walk.ordered walk clx cly with
+                | false => rfl
+                | true => rw [him] at hnot; simp at hnot
+              refine ⟨index, order, .monotone
+                { order := index, closure := order.closure, rows := (x, y),
+                  images := (clx, cly) }, hidx, ?_, ?_, ?_⟩
+              · rw [← hy]
+              · rw [← hy]
+              · exact ⟨walk, hwalk, himgx, himgy, hpxy, hclyFalse⟩
+            · rw [if_neg hcond] at hy
+              simp at hy
+  · rcases hconnEq : order.connection with _ | connection
+    · simp only [hconnEq] at hconn; simp at hconn
+    · rw [hconnEq] at hconn
+      dsimp only at hconn
+      unfold Check.connectionFindings at hconn
+      rcases hpeer :
+        schema.orders.find? (fun other => other.object == connection.peer)
+        with _ | peer
+      · rw [hpeer] at hconn; dsimp only at hconn; simp at hconn
+      · simp only [hpeer] at hconn
+        rcases hfibA : Check.fiberOf inst order.object order.predicates
+          with _ | fiberA
+        · simp only [hfibA] at hconn; simp at hconn
+        · rw [hfibA] at hconn
+          rcases hfibB : Check.fiberOf inst peer.object peer.predicates
+            with _ | fiberB
+          · simp only [hfibB] at hconn; simp at hconn
+          · rw [hfibB] at hconn
+            rcases hft : Check.tableOf inst connection.f with _ | fTable
+            · simp only [hft] at hconn; simp at hconn
+            · rw [hft] at hconn
+              rcases hgt : Check.tableOf inst connection.g with _ | gTable
+              · simp only [hgt] at hconn; simp at hconn
+              · rw [hgt] at hconn
+                dsimp only at hconn
+                rw [List.mem_flatMap] at hconn
+                obtain ⟨a, _ha, hconn⟩ := hconn
+                rcases hfa : fTable[a]? with _ | fa
+                · simp only [hfa] at hconn; simp at hconn
+                · cases fa with
+                  | none => simp only [hfa] at hconn; simp at hconn
+                  | some f_a =>
+                    simp only [hfa] at hconn
+                    rw [List.mem_flatMap] at hconn
+                    obtain ⟨b, _hb, hconn⟩ := hconn
+                    unfold Check.connectionPairFindings at hconn
+                    dsimp only at hconn
+                    rcases hgb : gTable[b]? with _ | gb
+                    · simp only [hgb] at hconn; simp at hconn
+                    · cases gb with
+                      | none => simp only [hgb] at hconn; simp at hconn
+                      | some g_b =>
+                        simp only [hgb] at hconn
+                        by_cases hfwd :
+                          (Check.Fiber.ordered fiberB f_a b &&
+                            !Check.Fiber.ordered fiberA a g_b) = true
+                        · rw [if_pos hfwd] at hconn
+                          rw [List.mem_append] at hconn
+                          rcases hconn with hfw | hcv
+                          · rw [List.mem_singleton] at hfw
+                            refine ⟨index, order, .connection (.forward
+                              { order := index, f := connection.f,
+                                g := connection.g, a := a, b := b,
+                                f_a := f_a, g_b := g_b }), hidx, ?_, ?_, ?_⟩
+                            · rw [hfw]; simp [Check.connectionFinding]
+                            · rw [hfw]; simp [Check.connectionFinding]
+                            · refine ⟨fiberA, fiberB, fTable, gTable, hfibA,
+                                ⟨peer, List.mem_of_find?_eq_some hpeer,
+                                  hfibB⟩, hft, hgt, hfa, hgb,
+                                Or.inl ⟨rfl, ?_, ?_⟩⟩
+                              · rw [Bool.and_eq_true] at hfwd
+                                exact hfwd.1
+                              · rw [Bool.and_eq_true] at hfwd
+                                have hnot := hfwd.2
+                                cases him : Check.Fiber.ordered fiberA a g_b with
+                                | false => rfl
+                                | true => rw [him] at hnot; simp at hnot
+                          · by_cases hcvC :
+                              (Check.Fiber.ordered fiberA a g_b &&
+                                !Check.Fiber.ordered fiberB f_a b) = true
+                            · rw [if_pos hcvC] at hcv
+                              rw [List.mem_singleton] at hcv
+                              refine ⟨index, order, .connection (.converse
+                                { order := index, f := connection.f,
+                                  g := connection.g, a := a, b := b,
+                                  f_a := f_a, g_b := g_b }), hidx, ?_, ?_, ?_⟩
+                              · rw [hcv]; simp [Check.connectionFinding]
+                              · rw [hcv]; simp [Check.connectionFinding]
+                              · refine ⟨fiberA, fiberB, fTable, gTable, hfibA,
+                                  ⟨peer, List.mem_of_find?_eq_some hpeer,
+                                    hfibB⟩, hft, hgt, hfa, hgb,
+                                  Or.inr ⟨rfl, ?_, ?_⟩⟩
+                                · rw [Bool.and_eq_true] at hcvC
+                                  exact hcvC.1
+                                · rw [Bool.and_eq_true] at hcvC
+                                  have hnot := hcvC.2
+                                  cases him :
+                                    Check.Fiber.ordered fiberB f_a b with
+                                  | false => rfl
+                                  | true => rw [him] at hnot; simp at hnot
+                            · rw [if_neg hcvC] at hcv
+                              simp at hcv
+                        · rw [if_neg hfwd] at hconn
+                          simp only [List.nil_append] at hconn
+                          by_cases hcvC :
+                            (Check.Fiber.ordered fiberA a g_b &&
+                              !Check.Fiber.ordered fiberB f_a b) = true
+                          · rw [if_pos hcvC] at hconn
+                            rw [List.mem_singleton] at hconn
+                            refine ⟨index, order, .connection (.converse
+                              { order := index, f := connection.f,
+                                g := connection.g, a := a, b := b,
+                                f_a := f_a, g_b := g_b }), hidx, ?_, ?_, ?_⟩
+                            · rw [hconn]; simp [Check.connectionFinding]
+                            · rw [hconn]; simp [Check.connectionFinding]
+                            · refine ⟨fiberA, fiberB, fTable, gTable, hfibA,
+                                ⟨peer, List.mem_of_find?_eq_some hpeer,
+                                  hfibB⟩, hft, hgt, hfa, hgb,
+                                Or.inr ⟨rfl, ?_, ?_⟩⟩
+                              · rw [Bool.and_eq_true] at hcvC
+                                exact hcvC.1
+                              · rw [Bool.and_eq_true] at hcvC
+                                have hnot := hcvC.2
+                                cases him : Check.Fiber.ordered fiberB f_a b with
+                                | false => rfl
+                                | true => rw [him] at hnot; simp at hnot
+                          · rw [if_neg hcvC] at hconn
+                            simp at hconn
+
 /-! ## Soundness -/
 
 /-- The violated-pair list of `check` contains exactly the typing-violated

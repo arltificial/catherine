@@ -36,10 +36,7 @@ mod witnesses;
 use common::load_presentation;
 
 use catherine_core::checks::check;
-use catherine_core::findings::{
-    DanglingWitness, EpistemicLabel, EquationWitness, Finding, FindingKind, PullbackWitness,
-    ViolationWitness,
-};
+use catherine_core::findings::{DanglingWitness, EpistemicLabel, Finding, FindingKind};
 use catherine_core::instance::{DanglingCell, TypedInstance, TypingViolation};
 use catherine_core::model::{Ident, Instance, RowId, Schema};
 use catherine_core::parse::parse;
@@ -48,6 +45,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use common::Insist;
+use witnesses::violation_witness;
 
 const PARITY_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/parity");
 
@@ -76,9 +74,7 @@ fn fixture_name(dir: &Path) -> String {
         .to_string()
 }
 
-/// A fixture's display name with its vendored expected set, shared by
-/// the load and assertion helpers so each stays within the two-parameter
-/// test limit.
+/// A fixture's display name with its vendored expected set.
 struct Fixture<'a> {
     name: &'a str,
     expected: &'a Value,
@@ -213,11 +209,8 @@ fn expected_cells(cells: &Value) -> Vec<Option<RowId>> {
         .collect()
 }
 
-/// The check findings match the vendored expected set. The vendored
-/// expected files record the parity facts (and P1's then-current
-/// dangling-first order); the findings taxonomy's total order is the P2
-/// contract, so the expected set is sorted the same way `check` sorts
-/// before comparing — same facts, P2 order.
+/// The check findings match the vendored expected set: same facts, the
+/// findings taxonomy's total order (the P2 contract) on both sides.
 impl Fixture<'_> {
     fn assert_outcomes(&self, built: (&Schema, &TypedInstance)) {
         let (schema, built) = built;
@@ -235,8 +228,7 @@ impl Fixture<'_> {
     }
 }
 
-/// One vendored outcome: a dangling finding, or a violation-shaped one
-/// under the kind-named label.
+/// One vendored outcome: a dangling finding, or a violation-shaped one.
 fn outcome_finding(name: &str, o: &Value) -> Finding {
     if o["kind"].as_str() == Some("dangling") {
         dangling_outcome(o)
@@ -245,56 +237,15 @@ fn outcome_finding(name: &str, o: &Value) -> Finding {
     }
 }
 
-/// A vendored violation/hypothesis outcome; anything else is a broken
-/// vendored set.
+/// A vendored violation/hypothesis outcome; else the set is broken.
 fn violation_outcome(name: &str, o: &Value) -> Finding {
     if !matches!(o["kind"].as_str(), Some("violation") | Some("hypothesis")) {
         panic!("[{name}] unknown outcome kind {:?}", o["kind"].as_str());
     }
     Finding {
-        // Kind names the shape; P1's `hypothesis` outcomes carry
-        // the `hypothesized` label on the same violation shape.
+        // P1's `hypothesis` outcomes carry the `hypothesized` label.
         label: violation_label(o),
-        kind: FindingKind::Violation(if o.get("pullback").is_some() {
-            ViolationWitness::Pullback(pullback_witness(name, o))
-        } else {
-            ViolationWitness::Equation(EquationWitness {
-                equation: o["equation"].as_u64().insist("equation") as usize,
-                row: RowId(o["row"].as_u64().insist("row") as usize),
-                lhs: RowId(o["lhs"].as_u64().insist("lhs") as usize),
-                rhs: RowId(o["rhs"].as_u64().insist("rhs") as usize),
-            })
-        }),
-    }
-}
-
-/// A vendored pullback witness: the verdict is named by its field set —
-/// `pair` covers, `rows` unique, else commutes with `row`/`lhs`/`rhs`.
-fn pullback_witness(name: &str, o: &Value) -> PullbackWitness {
-    let id = |v: &Value| {
-        RowId(
-            v.as_u64()
-                .unwrap_or_else(|| panic!("[{name}] pullback witness row id")) as usize,
-        )
-    };
-    let pullback = o["pullback"].as_u64().insist("pullback") as usize;
-    if let Some(pair) = o.get("pair") {
-        PullbackWitness::Covers {
-            pullback,
-            pair: [id(&pair[0]), id(&pair[1])],
-        }
-    } else if let Some(rows) = o.get("rows") {
-        PullbackWitness::Unique {
-            pullback,
-            rows: [id(&rows[0]), id(&rows[1])],
-        }
-    } else {
-        PullbackWitness::Commutes {
-            pullback,
-            row: id(&o["row"]),
-            lhs: id(&o["lhs"]),
-            rhs: id(&o["rhs"]),
-        }
+        kind: FindingKind::Violation(violation_witness(name, o)),
     }
 }
 

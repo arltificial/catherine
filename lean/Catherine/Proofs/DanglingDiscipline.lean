@@ -482,6 +482,136 @@ private theorem mem_equationFindings (schema : Schema) (inst : Instance.TypedIns
         obtain ⟨row, hrow, hf⟩ := mem_range_filterMap.mp hmem
         exact ⟨i, schema.equations[i], row, List.getElem?_eq_getElem hi, hf⟩
 
+/-- Membership in `Check.orderFindings` yields the order witness shape:
+the kind is always an `order` violation. Used to refute finding kinds
+the order family never emits. -/
+private theorem mem_orderFindings_shape (schema : Schema)
+    (inst : Instance.TypedInstance) {finding : Finding}
+    (h : finding ∈ Check.orderFindings schema inst) :
+    ∃ w : OrderWitness, finding.kind = .violation (.order w) := by
+  rw [Check.orderFindings, mem_flatten_mapIdx] at h
+  obtain ⟨index, order, hidx, hmem⟩ := h
+  dsimp only at hmem
+  rw [List.mem_append, List.mem_append] at hmem
+  rcases hmem with (hext | hmono) | hconn
+  · unfold Check.extensiveFindings at hext
+    rcases hwalk : Check.walkOf inst order with _ | walk
+    · simp [hwalk] at hext
+    · rw [hwalk] at hext
+      dsimp only at hext
+      rw [List.mem_flatMap] at hext
+      obtain ⟨row, _hrow, hrow⟩ := hext
+      rcases himg : Check.Walk.image walk row with _ | image
+      · simp [himg] at hrow
+      · rw [himg] at hrow
+        dsimp only at hrow
+        rw [mem_flatten_mapIdx] at hrow
+        obtain ⟨pi, predicate, _hpidx, hpred⟩ := hrow
+        rcases hholds : walk.fiber.holds[pi]? with _ | holds
+        · simp [hholds] at hpred
+        · rw [hholds] at hpred
+          dsimp only at hpred
+          split at hpred
+          · refine ⟨.extensive
+              { order := index, closure := order.closure, row := row,
+                predicate := predicate, image := image }, ?_⟩
+            exact congrArg Finding.kind (List.mem_singleton.mp hpred)
+          · exact absurd hpred (by simp)
+  · unfold Check.monotoneFindings at hmono
+    rcases hwalk : Check.walkOf inst order with _ | walk
+    · simp [hwalk] at hmono
+    · rw [hwalk] at hmono
+      dsimp only at hmono
+      rw [List.mem_flatMap] at hmono
+      obtain ⟨x, _hx, hx⟩ := hmono
+      rw [List.mem_filterMap] at hx
+      obtain ⟨y, _hy, hy⟩ := hx
+      cases hxy : (x == y) with
+      | true => simp [hxy] at hy
+      | false =>
+        rw [hxy] at hy
+        simp only [Bool.false_eq_true, if_false] at hy
+        rcases himgx : Check.Walk.image walk x with _ | clx
+        · simp [himgx] at hy
+        · rcases himgy : Check.Walk.image walk y with _ | cly
+          · simp [himgx, himgy] at hy
+          · rw [himgx, himgy] at hy
+            simp only at hy
+            split at hy
+            · simp only [Option.some.injEq] at hy
+              refine ⟨.monotone
+                { order := index, closure := order.closure, rows := (x, y),
+                  images := (clx, cly) }, ?_⟩
+              rw [← hy]
+            · exact absurd hy (by simp)
+  · rcases hconn' : order.connection with _ | connection
+    · rw [hconn'] at hconn
+      dsimp only at hconn
+      simp at hconn
+    · rw [hconn'] at hconn
+      dsimp only at hconn
+      unfold Check.connectionFindings at hconn
+      rcases hpeer : schema.orders.find? (fun other => other.object == connection.peer)
+        with _ | peer
+      · simp [hpeer] at hconn
+      · rw [hpeer] at hconn
+        dsimp only at hconn
+        rcases hfibA : Check.fiberOf inst order.object order.predicates with _ | fiberA
+        · simp [hfibA] at hconn
+        · rw [hfibA] at hconn
+          rcases hfibB : Check.fiberOf inst peer.object peer.predicates with _ | fiberB
+          · simp [hfibB] at hconn
+          · rw [hfibB] at hconn
+            rcases hft : Check.tableOf inst connection.f with _ | fTable
+            · simp [hft] at hconn
+            · rw [hft] at hconn
+              rcases hgt : Check.tableOf inst connection.g with _ | gTable
+              · simp [hgt] at hconn
+              · rw [hgt] at hconn
+                dsimp only at hconn
+                rw [List.mem_flatMap] at hconn
+                obtain ⟨a, _ha, ha⟩ := hconn
+                rcases hfa : fTable[a]? with _ | fa
+                · simp [hfa] at ha
+                · cases fa with
+                  | none => simp [hfa] at ha
+                  | some f_a =>
+                    simp only [hfa] at ha
+                    rw [List.mem_flatMap] at ha
+                    obtain ⟨b, _hb, hb⟩ := ha
+                    unfold Check.connectionPairFindings at hb
+                    dsimp only at hb
+                    rcases hgb : gTable[b]? with _ | gb
+                    · simp [hgb] at hb
+                    · cases gb with
+                      | none => simp [hgb] at hb
+                      | some g_b =>
+                        simp only [hgb] at hb
+                        split at hb
+                        · rw [List.mem_append] at hb
+                          rcases hb with hfw | hcv
+                          · rw [List.mem_singleton] at hfw
+                            refine ⟨.connection (.forward
+                              { order := index, f := connection.f, g := connection.g,
+                                a := a, b := b, f_a := f_a, g_b := g_b }), ?_⟩
+                            rw [hfw]
+                            simp [Check.connectionFinding]
+                          · split at hcv
+                            · rw [List.mem_singleton] at hcv
+                              refine ⟨.connection (.converse
+                                { order := index, f := connection.f, g := connection.g,
+                                  a := a, b := b, f_a := f_a, g_b := g_b }), ?_⟩
+                              rw [hcv]
+                              simp [Check.connectionFinding]
+                            · simp at hcv
+                        · simp at hb
+                          obtain ⟨_hcond, hfw⟩ := hb
+                          refine ⟨.connection (.converse
+                            { order := index, f := connection.f, g := connection.g,
+                              a := a, b := b, f_a := f_a, g_b := g_b }), ?_⟩
+                          rw [hfw]
+                          simp [Check.connectionFinding]
+
 /-! ### Key-finding membership -/
 
 private def keyStep (tables : List (List (Option RowId)))
