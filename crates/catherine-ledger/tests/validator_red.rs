@@ -10,11 +10,11 @@
 mod fixtures;
 mod support;
 
-use fixtures::{green_contents, kata, refusal_cases, KataSpec};
+use fixtures::{green_contents, kata, refusal_cases, rollup, KataSpec};
 
 use std::fs;
 
-use catherine_ledger::entry::{entry_id, seal, Fired, Verdict};
+use catherine_ledger::entry::{entry_id, seal, EntryContent, Fired, Verdict};
 use catherine_ledger::rollup::{derive, Rollup};
 use catherine_ledger::validate::{validate_dir, ValidLedger, Violation};
 
@@ -59,6 +59,90 @@ fn rejects_entry_whose_id_does_not_match_content() -> Result<(), Box<dyn std::er
             .iter()
             .any(|v| matches!(v, Violation::IdMismatch { .. })),
         "expected IdMismatch, got {violations:?}"
+    );
+    Ok(())
+}
+
+/// A kata entry (the kind the rollup consumes) needs an earlier
+/// effective self-negated control, exactly like a probe entry — the
+/// rule is shared, so the kata path gets its own named rejection pin.
+#[test]
+fn rejects_kata_entry_without_prior_negative_control() -> Result<(), Box<dyn std::error::Error>> {
+    let ledger = TempLedger::new("kata-without-control")?;
+    ledger.write(&[kata(KataSpec {
+        seq: 1,
+        kata_id: "kata-1",
+        control: false,
+        verdict: "survived",
+    })])?;
+    let violations = match validate_dir(&ledger.dir) {
+        Ok(_) => return Err("an uncontrolled kata is refused".into()),
+        Err(violations) => violations,
+    };
+    assert!(
+        violations
+            .iter()
+            .any(|v| matches!(v, Violation::NegativeControlMissing { .. })),
+        "expected NegativeControlMissing, got {violations:?}"
+    );
+    Ok(())
+}
+
+/// The recorded gates follow procedure step 7: P7/P8 unblock only on a
+/// survived project verdict — a killed run that claims open gates is a
+/// named rejection, and killed with both gates blocked stays accepted.
+#[test]
+fn rollup_gates_unblock_only_on_survived() -> Result<(), Box<dyn std::error::Error>> {
+    let killed_positive = |gates_open: bool| -> Vec<EntryContent> {
+        let control = kata(KataSpec {
+            seq: 1,
+            kata_id: "kata-6",
+            control: true,
+            verdict: "killed",
+        });
+        let positive = kata(KataSpec {
+            seq: 2,
+            kata_id: "kata-1",
+            control: false,
+            verdict: "killed",
+        });
+        let ids: Vec<String> = [&control, &positive]
+            .iter()
+            .map(|content| seal((**content).clone()).expect("seals").id)
+            .collect();
+        let mut entry = rollup(
+            3,
+            &[("kata-6", &ids[0], "killed"), ("kata-1", &ids[1], "killed")],
+        );
+        let record = entry.rollup.as_mut().expect("rollup record");
+        record.verdict = "killed".into();
+        if gates_open {
+            record.gates.p7_catherine_alr = "open".into();
+            record.gates.p8_catherine_nq5 = "open".into();
+        }
+        vec![control, positive, entry]
+    };
+
+    // RED side: killed verdict with open gates is refused by name.
+    let ledger = TempLedger::new("killed-open-gates")?;
+    ledger.write(&killed_positive(true))?;
+    let violations = match validate_dir(&ledger.dir) {
+        Ok(_) => return Err("open gates on a killed run are refused".into()),
+        Err(violations) => violations,
+    };
+    assert!(
+        violations
+            .iter()
+            .any(|v| matches!(v, Violation::GatesNotBlockedOnNonSurvived { .. })),
+        "expected GatesNotBlockedOnNonSurvived, got {violations:?}"
+    );
+
+    // GREEN side: killed with both gates blocked validates clean.
+    let ledger = TempLedger::new("killed-blocked-gates")?;
+    ledger.write(&killed_positive(false))?;
+    assert!(
+        validate_dir(&ledger.dir).is_ok(),
+        "blocked gates on a killed run are accepted"
     );
     Ok(())
 }

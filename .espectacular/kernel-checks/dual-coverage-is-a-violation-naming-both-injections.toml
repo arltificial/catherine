@@ -7,5 +7,6 @@ authored_with = "0.12.0"
 
 [tests]
 cargo = [
-    { flags = "dual_coverage_names_both_injections" },
+    { flags = "dual_coverage_json_names_the_row_and_both_injections" },
+    { flags = "dual_coverage_human_names_the_row_and_both_injections" },
 ]

@@ -9,5 +9,5 @@ authored_with = "0.12.0"
 cargo = [
     { flags = "rejects_control_that_did_not_self_negate" },
     { flags = "rejects_kata_entry_without_prior_negative_control" },
-    { flags = "rollup_invalid_run_when_the_control_fails_to_self_negate" },
+    { flags = "rollup_verdict_follows_the_kata_verdicts" },
 ]

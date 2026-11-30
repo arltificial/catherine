@@ -72,6 +72,9 @@ pub enum Violation {
     /// The entry's `catalog_hash` does not match the committed catalog
     /// for its id, or names an unregistered probe.
     CatalogHashMismatch { seq: u32 },
+    /// A non-survived rollup whose P7/P8 gates are not both `blocked`
+    /// (procedure step 7: the gated phases unblock only on survived).
+    GatesNotBlockedOnNonSurvived { seq: u32 },
     /// A decision outcome outside `extend|hold|retire`.
     InvalidDecisionOutcome { seq: u32, outcome: String },
     /// The `decision` kind and its payload disagree: kind `decision`

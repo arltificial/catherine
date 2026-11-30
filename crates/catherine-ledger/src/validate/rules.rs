@@ -194,7 +194,28 @@ pub(super) fn rollup_violations(entries: &[&Entry]) -> Vec<Violation> {
     misplaced_violations(entries, &rollups)
         .into_iter()
         .chain(coverage_violation(entries, rollup))
+        .chain(gates_violation(rollup))
         .collect()
+}
+
+/// Procedure step 7: the gated P7/P8 phases unblock only on a project
+/// `survived` verdict — a non-survived rollup that records anything
+/// other than `blocked` in a gate is refused (the bead flip is
+/// orchestrator-reserved, so the survived direction is not constrained
+/// here).
+pub(super) fn gates_violation(rollup: &Entry) -> Vec<Violation> {
+    let Some(record) = rollup.content.rollup.as_ref() else {
+        return Vec::new();
+    };
+    if record.verdict == "survived"
+        || (record.gates.p7_catherine_alr == "blocked"
+            && record.gates.p8_catherine_nq5 == "blocked")
+    {
+        return Vec::new();
+    }
+    vec![Violation::GatesNotBlockedOnNonSurvived {
+        seq: rollup.content.seq,
+    }]
 }
 
 /// The rollup is the last entry: decisions are terminal (appended after

@@ -1,5 +1,5 @@
 id = "killed-stops-p7-p8"
-description = "A project-level killed verdict recorded in the P6 ledger is the stop condition: the gated P7 migration and P8 rule-lens tickets remain closed-unevaluated and the negative-result document exists."
+description = "A project-level killed ledger verdict is the stop condition: the gated P7 migration and P8 rule-lens tickets remain closed-unevaluated and the negative-result document exists."
 archetype = "SA"
 status = "active"
 superseded_by = ""
@@ -7,5 +7,6 @@ authored_with = "0.12.0"
 
 [tests]
 cargo = [
-    { flags = "rollup_killed_when_a_positive_kata_is_killed" },
+    { flags = "rollup_verdict_follows_the_kata_verdicts" },
+    { flags = "rollup_gates_unblock_only_on_survived" },
 ]

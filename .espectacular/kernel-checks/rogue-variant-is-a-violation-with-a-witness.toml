@@ -7,5 +7,6 @@ authored_with = "0.12.0"
 
 [tests]
 cargo = [
-    { flags = "rogue_variant_is_one_executed_violation" },
+    { flags = "rogue_variant_json_names_the_uncovered_row" },
+    { flags = "rogue_variant_human_names_the_uncovered_row" },
 ]
