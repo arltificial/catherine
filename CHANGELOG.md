@@ -41,9 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pair f ⊣ g is checked per implication (`f(a) <= b` / `a <= g(b)`),
   each with its own witness — a one-sided failure names the implication,
   the rows and both images, and the converse is not reported as failing.
-  With identity arrows landed, the induced triangle laws are stated as
-  plain identity-path equations and execute. Additive format marker
-  `KNOWN_MINOR` 8 → 9.
+  With identity arrows landed, the induced triangle laws execute as
+  plain two-sided equations (`f;g;f = f`, `g;f;g = g`). Additive format
+  marker `KNOWN_MINOR` 8 → 9.
 - Falsification program (`catherine-abx`): a control corpus (3 tools, 2
   cross-view equation documents, 4 seeded defects D1–D4) executed
   against the host and two baselines (JSON Schema + trace checker;

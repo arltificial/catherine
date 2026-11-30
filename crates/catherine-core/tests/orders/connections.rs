@@ -11,9 +11,10 @@
 //! class a labeled `invalid_order` at its node), the one-sided witnesses
 //! (a violated forward implication reports exactly one `forward` finding
 //! and never the converse, and vice versa), and the conditional 3.1b
-//! triangle laws: with `add-identity-arrows` landed, the induced
-//! adjunction's unit/counit triangles (`f;g;f = []` on `A`, `g;f;g = []`
-//! on `B`) are plain identity equations executing under today's check.
+//! triangle laws: the induced adjunction's unit/counit triangles
+//! (`f;g;f = f` on `A`, `g;f;g = g` on `B`) are plain two-sided
+//! equations executing under today's check — the identity-path coverage
+//! lives in `identity_paths.rs`.
 //!
 //! Rationale: the connection obligations share the orders' fiber machinery
 //! (the predicate-family order on each side) — one `≤` reading, no third
@@ -61,8 +62,8 @@ const DOC: &str = r#"{
 
 const CONNECTION: &str = r#", "connection": {"peer": "B", "f": "f", "g": "g"}"#;
 const NO_EQUATIONS: &str = "";
-const TRIANGLE_EQUATIONS: &str = r#"{"lhs": ["f", "g", "f"], "rhs": [], "rationale": "unit triangle: f;g;f = id_A", "status": "accepted"},
-      {"lhs": ["g", "f", "g"], "rhs": [], "rationale": "counit triangle: g;f;g = id_B", "status": "accepted"}"#;
+const TRIANGLE_EQUATIONS: &str = r#"{"lhs": ["f", "g", "f"], "rhs": ["f"], "rationale": "unit triangle: f;g;f = f", "status": "accepted"},
+      {"lhs": ["g", "f", "g"], "rhs": ["g"], "rationale": "counit triangle: g;f;g = g", "status": "accepted"}"#;
 
 /// `pa` (the two-arrow agreement `[pa1, pa2]`) holds at `a0` only — the
 /// cells disagree at `a1` — while `pb` holds at both `B` rows: `≤_A` is
@@ -91,10 +92,11 @@ const LAWFUL_TABLES: &str = r#""f": {"a0": "b0", "a1": "b1"}, "g": {"b0": "a0", 
       "pa1": {"a0": "c0", "a1": "c0"}, "pa2": {"a0": "c0", "a1": "c0"},
       "pb1": {"b0": "c0", "b1": "c0"}, "pb2": {"b0": "c0", "b1": "c0"}"#;
 
-/// Lawful orders, but `g` collapses both rows to `a0`: the counit
-/// triangle `f;g;f = f` fails at `a1` (`f;g;f(a1) = b0 ≠ a1`) while the
-/// connection implications still hold over the total orders — the
-/// equation finding is the triangle's own.
+/// Lawful orders, but `g` collapses both rows to `a0`: the unit triangle
+/// `f;g;f = f` fails at `a1` (`f;g;f(a1) = b0 ≠ f(a1) = b1`) while the
+/// counit triangle `g;f;g = g` holds at every `B` row and the connection
+/// implications hold over the total orders — the finding is the unit
+/// triangle's own.
 const TRIANGLE_BROKEN_TABLES: &str = r#""f": {"a0": "b0", "a1": "b1"}, "g": {"b0": "a0", "b1": "a0"},
       "cl_a": {"a0": "a0", "a1": "a1"}, "cl_b": {"b0": "b0", "b1": "b1"},
       "pa1": {"a0": "c0", "a1": "c0"}, "pa2": {"a0": "c0", "a1": "c0"},
@@ -286,13 +288,14 @@ fn lawful_connection_is_silent() {
     );
 }
 
-/// Task 3.1b — the triangle laws execute as identity equations. With
-/// `add-identity-arrows` landed, the connection's induced adjunction
-/// triangles (`f;g;f = id_A`, `g;f;g = id_B`) are stated as plain
-/// one-sided-empty equations; their domains derive from the non-empty
-/// sides, and they evaluate over the instance.
+/// Task 3.1b — the triangle laws execute as plain equations. The
+/// connection's induced adjunction triangles (`f;g;f = f` on `A`,
+/// `g;f;g = g` on `B`) are stated as two-sided equations; their domains
+/// derive from the left sides' sources, and they evaluate over the
+/// instance. (The identity-path spelling coverage lives in
+/// `identity_paths.rs`.)
 #[test]
-fn triangle_laws_execute_as_identity_equations() {
+fn triangle_laws_execute_as_plain_equations() {
     use catherine_core::engine::EngineSchema;
     let text = doc((CONNECTION, TRIANGLE_EQUATIONS, LAWFUL_TABLES));
     let model = parsed(&text);
@@ -315,9 +318,9 @@ fn triangle_laws_execute_as_identity_equations() {
     );
 }
 
-/// The triangle laws actually bite: a document whose counit triangle
-/// fails (`f;g;f ≠ f` at `a1`) reports the equation violation — the laws
-/// are executed claims, not decoration.
+/// The triangle laws actually bite: a document whose unit triangle fails
+/// (`f;g;f ≠ f` at `a1`) reports exactly one equation violation — the
+/// laws are executed claims, not decoration.
 #[test]
 fn a_broken_triangle_is_reported() {
     let findings = checked(&doc((
@@ -339,7 +342,9 @@ fn a_broken_triangle_is_reported() {
             RowId(1),
             "the failing row is a1 in both fibers"
         );
-    }
+    };
+    assert_eq!(witness.equation, 0, "the unit triangle");
+    assert_eq!(witness.row, RowId(1), "the failing row is a1");
 }
 
 // -- witness construction helpers -------------------------------------------

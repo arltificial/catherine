@@ -377,8 +377,12 @@ fn unsupported_version_hint_states_known_version_policy() -> Result<(), Box<dyn 
         "the stale 'minors accepted' claim is gone: {err:?}"
     );
     assert!(
-        err.contains("1.7") && err.contains("KNOWN_MINOR"),
+        err.contains("1.9") && err.contains("KNOWN_MINOR"),
         "the hint states the known version and the KNOWN_MINOR cap: {err:?}"
+    );
+    assert!(
+        !err.contains("1.7"),
+        "the hint names the current cap, not a stale one: {err:?}"
     );
     Ok(())
 }

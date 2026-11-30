@@ -115,7 +115,26 @@ pub(super) struct RawInstance {
 /// or empty is hash-neutral);
 /// 9 = the orders' `connection` field (add-declared-object-orders
 /// tasks 3.1-3.2, the Galois connection; absent is hash-neutral).
-const KNOWN_MINOR: u64 = 9;
+///
+/// The single source of truth: the version gate, the error message, and
+/// the CLI's remediation hint ([`KNOWN_VERSION_HINT`]) all derive from
+/// this one literal.
+macro_rules! known_version {
+    ($minor:literal) => {
+        pub const KNOWN_MINOR: u64 = $minor;
+        /// The `unsupported_version` remediation hint, worded from the
+        /// same cap: the CLI renders it verbatim, so the named version
+        /// can never drift from [`KNOWN_MINOR`].
+        pub const KNOWN_VERSION_HINT: &str = concat!(
+            "set format_version to \"1.",
+            stringify!($minor),
+            "\" — the known version is 1.",
+            stringify!($minor),
+            "; raise KNOWN_MINOR when new additive semantics land"
+        );
+    };
+}
+known_version!(9);
 
 /// The version gate: `MAJOR.MINOR`, present, well-formed, known major, minor within `KNOWN_MINOR`.
 pub(super) fn check_version(

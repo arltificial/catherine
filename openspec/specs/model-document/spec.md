@@ -17,9 +17,11 @@ mutation of v1 (wild accretion-laws discipline).
 #### Scenario: Current major parses
 - **WHEN** a `.ct.json` document with `format_version` of the current
   major is parsed and its minor is one this build knows
-  (minor <= `KNOWN_MINOR`, currently 5: 1.1 adds `schema_map`, 1.2 adds
+  (minor <= `KNOWN_MINOR`, currently 9: 1.1 adds `schema_map`, 1.2 adds
   `rule_presentation`, 1.3 adds `schema.keys`, 1.4 adds `instance_map`,
-  1.5 adds `schema.coproducts`)
+  1.5 adds `schema.coproducts`, 1.6 adds `schema.pullbacks`, 1.7 adds
+  identity equation paths, 1.8 adds `schema.orders`, 1.9 adds the
+  orders' `connection` field)
 - **THEN** parsing succeeds and the document's schema and instance are
   fully represented
 

@@ -120,6 +120,109 @@ fn satisfied_identity_law_emits_nothing() {
     assert!(check(&model.schema, &typed).is_empty());
 }
 
+/// The two-object rig for the endomorphism rule (CORR-001): `f: A -> B`
+/// is not an endomorphism, `e: B -> B` is. Both objects carry two rows
+/// and `f` maps them index-to-index (`a0 -> b0`, `a1 -> b1`), so a
+/// per-object RowId comparison across objects would spuriously succeed —
+/// the rejection must come from typing, never from a row accident.
+const HETERO_DOC: &str = r#"{
+  "format_version": "1.3",
+  "schema": {
+    "objects": ["A", "B"],
+    "arrows": [
+      {"name": "f", "src": "A", "tgt": "B"},
+      {"name": "e", "src": "B", "tgt": "B"}
+    ],
+    "equations": [__EQUATIONS__]
+  },
+  "instance": {
+    "rows": {"A": ["a0", "a1"], "B": ["b0", "b1"]},
+    "tables": {"f": {"a0": "b0", "a1": "b1"}, "e": {"b0": "b0", "b1": "b1"}}
+  }
+}"#;
+
+fn hetero(equations: &str) -> String {
+    HETERO_DOC.replace("__EQUATIONS__", equations)
+}
+
+/// Scenario "The identity side requires an endomorphism (CORR-001)":
+/// `[f] = []` with `f: A -> B` is ill-typed at the equation's node —
+/// the empty path is the identity on the non-empty side's source object,
+/// and `A -> B` is not an endomorphism. The engine's row-index comparison
+/// would succeed here (both fibers carry two index-aligned rows), so the
+/// rejection is a typing verdict at parse time, not a check-time accident.
+#[test]
+fn non_endomorphic_lhs_with_empty_rhs_is_ill_typed() {
+    let text = hetero(
+        r#"{"lhs": ["f"], "rhs": [], "rationale": "wrongly stated identity", "status": "accepted"}"#,
+    );
+    let Err(ParseError::Semantic(error)) = parse(&text) else {
+        panic!("[f] = [] with f: A -> B is accepted — a typing hole")
+    };
+    assert_eq!(error.code, ErrorCode::IllTypedEquation);
+    assert!(
+        error.message.contains("the empty path is the identity"),
+        "the message states the rule: {}",
+        error.message
+    );
+    assert!(
+        error.message.contains("endomorphism"),
+        "the message names the defect: {}",
+        error.message
+    );
+    assert!(
+        error.message.contains("[f]") && error.message.contains("A -> B"),
+        "the message names the offending path and its span: {}",
+        error.message
+    );
+}
+
+/// The mirror statement: `[] = [f]` is rejected identically — the hole is
+/// symmetric, whichever side carries the empty path.
+#[test]
+fn non_endomorphic_rhs_with_empty_lhs_is_ill_typed() {
+    let text = hetero(
+        r#"{"lhs": [], "rhs": ["f"], "rationale": "wrongly stated identity", "status": "accepted"}"#,
+    );
+    let Err(ParseError::Semantic(error)) = parse(&text) else {
+        panic!("[] = [f] with f: A -> B is accepted — a typing hole")
+    };
+    assert_eq!(error.code, ErrorCode::IllTypedEquation);
+    assert!(
+        error.message.contains("[f]") && error.message.contains("A -> B"),
+        "the message names the offending non-empty path: {}",
+        error.message
+    );
+}
+
+/// Scenario "A one-sided-empty equation against an endomorphism parses":
+/// `e = []` and `[] = e` with `e: B -> B` are well-typed — the identity's
+/// object is `B` (index 1), and the law holds over the instance (every row
+/// returns to itself).
+#[test]
+fn one_sided_empty_endomorphism_parses() {
+    let compiled = catherine_core::engine::EngineSchema::compile(
+        &parsed(&hetero(
+            r#"{"lhs": ["e"], "rhs": [], "rationale": "the identity on B", "status": "accepted"}"#,
+        ))
+        .schema,
+    );
+    assert_eq!(
+        compiled.equations[0].domain,
+        Some(1),
+        "the identity's domain is `B`, the endomorphism's source"
+    );
+    let mirrored = hetero(
+        r#"{"lhs": [], "rhs": ["e"], "rationale": "the identity on B", "status": "accepted"}"#,
+    );
+    let model = parsed(&mirrored);
+    let built = TypedInstance::build(&model.schema, &model.instance);
+    assert!(
+        check(&model.schema, &built).is_empty(),
+        "the endomorphic identity law holds: no findings"
+    );
+}
+
 /// Scenario "Both sides empty is rejected, never defaulted": the parse
 /// fails with `IllTypedEquation` at the equation's node — no object, no
 /// vacuous identity.

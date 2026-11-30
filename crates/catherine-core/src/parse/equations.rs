@@ -86,9 +86,11 @@ struct EquationRef<'a> {
 /// design Decision 3): each side's endpoint pair is `Some` for a
 /// non-empty path, `None` for the empty path — the explicit identity.
 /// Both `Some` and equal → ok; exactly one `Some` → its pair is the
-/// equation's, and the empty side is the identity on that source object;
-/// both `None` → ill-typed at the equation's node (an equation with no
-/// object is never defaulted to a vacuous identity).
+/// equation's, and the empty side is the identity on that source object
+/// — which requires the non-empty side to be an endomorphism, else
+/// ill-typed at the equation's node (CORR-001); both `None` → ill-typed
+/// at the equation's node (an equation with no object is never defaulted
+/// to a vacuous identity).
 fn check_same_endpoints(
     lhs: &Path,
     rhs: &Path,
@@ -98,26 +100,45 @@ fn check_same_endpoints(
     let rhs_end = side_endpoints(rhs, equation.table.arrows);
     match (lhs_end, rhs_end) {
         (Some(lhs), Some(rhs)) if lhs == rhs => Ok(()),
-        (Some(lhs), Some(rhs)) => {
-            let endpoints = EndpointMismatch {
-                base: equation.base,
-                lhs: &lhs,
-                rhs: &rhs,
-            };
-            Err(mismatched_endpoints(
-                equation.raw,
-                &endpoints,
-                equation.table.spans,
-            ))
-        }
+        (Some(lhs), Some(rhs)) => Err(mismatched(lhs, rhs, equation)),
         (None, None) => Err(equation.table.spans.semantic(
             equation.base,
             ErrorCode::IllTypedEquation,
             "both sides are the identity path — the equation has no object; state the identity on one side".to_string(),
         )),
-        // Exactly one non-empty side: its endpoints are the equation's.
-        (Some(_), None) | (None, Some(_)) => Ok(()),
+        // Exactly one non-empty side: the empty side is the identity on
+        // that side's source object — which must be an endomorphism.
+        (Some(_), None) => require_endomorphism(lhs, equation),
+        (None, Some(_)) => require_endomorphism(rhs, equation),
     }
+}
+
+/// The one-sided-empty typing rule (CORR-001): the empty path is the
+/// identity on the non-empty side's source object, so that side must be
+/// an endomorphism (`src == tgt`). A path `a -> b` paired with the
+/// identity is ill-typed at the equation's node — never defaulted, and
+/// never left to a check-time row comparison across different objects.
+fn require_endomorphism(
+    path: &Path,
+    equation: &EquationRef<'_>,
+) -> Result<(), crate::error::ParseError> {
+    let (src, tgt) = path_endpoints(path, equation.table.arrows);
+    if src == tgt {
+        return Ok(());
+    }
+    let shown = path
+        .0
+        .iter()
+        .map(|ident| ident.0.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    Err(equation.table.spans.semantic(
+        equation.base,
+        ErrorCode::IllTypedEquation,
+        format!(
+            "the empty path is the identity — it must be stated against an endomorphism; [{shown}] is {src} -> {tgt}"
+        ),
+    ))
 }
 
 /// One equation side's endpoints: `None` for the empty path (the
@@ -157,6 +178,20 @@ fn mismatched_endpoints(
             ends.rhs.1
         ),
     )
+}
+
+/// The both-non-empty mismatch: each side's endpoint pair reported.
+fn mismatched(
+    lhs: (String, String),
+    rhs: (String, String),
+    equation: &EquationRef<'_>,
+) -> crate::error::ParseError {
+    let endpoints = EndpointMismatch {
+        base: equation.base,
+        lhs: &lhs,
+        rhs: &rhs,
+    };
+    mismatched_endpoints(equation.raw, &endpoints, equation.table.spans)
 }
 
 /// Validate one equation path: every element an ident naming a declared

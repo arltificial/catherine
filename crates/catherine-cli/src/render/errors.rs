@@ -102,7 +102,7 @@ fn hint_for_schema_code(code: ErrorCode) -> Option<&'static str> {
         ErrorCode::InvalidIdent => Some("idents match [A-Za-z_][A-Za-z0-9_]*"),
         ErrorCode::InvalidStatus => Some("status is one of: accepted, proposed"),
         ErrorCode::UnsupportedVersion => {
-            Some("set format_version to \"1.7\" — the known version is 1.7; raise KNOWN_MINOR when new additive semantics land")
+            Some(catherine_core::parse::KNOWN_VERSION_HINT)
         }
         ErrorCode::InvalidColumnType => Some("column types are one of: int, bool, string"),
         ErrorCode::UnknownField => {

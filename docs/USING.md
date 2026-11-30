@@ -203,7 +203,7 @@ union: source rows are summed into target rows along the declared
 several target rows. Its two loud failures are on the *target* side:
 
 ```console
-$ catherine migrate crates/catherine-cli/tests/fixtures/gap_suite/migrate_sigma_fanout.ct.json --direction sigma
+$ catherine migrate crates/catherine-cli/tests/fixtures/migrate_sigma_fanout.ct.json --direction sigma
 ```
 
 ```text
@@ -514,11 +514,13 @@ is never reported when only the forward implication fails.
  "connection": {"peer": "Impl", "f": "realize", "g": "abstract"}}
 ```
 
-With the connection and the identity equations landed, the induced
-triangles are plain equations that execute — `{"lhs": ["realize",
-"abstract", "realize"], "rhs": []}` on `Spec` and `{"lhs": ["abstract",
-"realize", "abstract"], "rhs": []}` on `Impl` (the empty side is the
-identity on the non-empty side's source).
+With the connection declared, the induced adjunction's triangle laws are
+plain two-sided equations that execute — `{"lhs": ["realize",
+"abstract", "realize"], "rhs": ["realize"]}` on `Spec` (the unit
+`f;g;f = f`) and `{"lhs": ["abstract", "realize", "abstract"], "rhs":
+["abstract"]}` on `Impl` (the counit `g;f;g = g`). They state the
+round trips collapse to the original arrows — they are **not**
+equalities to the identity arrows.
 
 **A note on names.** Where the objects carry no declared order, the
 corpus's round-trip laws are **Galois / lens laws**, not adjunctions:
