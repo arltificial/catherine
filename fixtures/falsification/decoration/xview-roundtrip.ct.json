@@ -1,0 +1,81 @@
+{
+  "format_version": "1.5",
+  "schema": {
+    "objects": [
+      "Change",
+      "SpecCore",
+      "ImplCore"
+    ],
+    "arrows": [
+      {
+        "name": "realize",
+        "src": "Change",
+        "tgt": "Change"
+      },
+      {
+        "name": "abstract",
+        "src": "Change",
+        "tgt": "Change"
+      },
+      {
+        "name": "spec_core",
+        "src": "Change",
+        "tgt": "SpecCore"
+      },
+      {
+        "name": "impl_core",
+        "src": "Change",
+        "tgt": "ImplCore"
+      }
+    ],
+    "equations": [
+      {
+        "lhs": [
+          "realize",
+          "abstract"
+        ],
+        "rhs": [],
+        "rationale": "seam rule (spec side): applying the implementation's mapping for a change and then mapping back returns the same change (source: charly/eco-views corpus view-pair spec<->impl, transcript kimi/1a1dee7a)",
+        "status": "accepted"
+      },
+      {
+        "lhs": [
+          "realize",
+          "abstract",
+          "spec_core"
+        ],
+        "rhs": [
+          "spec_core"
+        ],
+        "rationale": "seam rule (spec side): the two-way mapping leaves every change's spec-side must/impl classification unchanged (source: charly/eco-views corpus, transcript kimi/1a1dee7a)",
+        "status": "accepted"
+      },
+      {
+        "lhs": [
+          "abstract",
+          "realize"
+        ],
+        "rhs": [],
+        "rationale": "seam rule (impl side): mapping a change into the implementation's terms and back returns the same change (source: charly/eco-views corpus, transcript claude/b417f19b)",
+        "status": "accepted"
+      },
+      {
+        "lhs": [
+          "abstract",
+          "realize",
+          "impl_core"
+        ],
+        "rhs": [
+          "impl_core"
+        ],
+        "rationale": "seam rule (impl side): the two-way mapping leaves every change's impl-side must/impl classification unchanged (source: charly/eco-views corpus, transcript claude/b417f19b; vendored spelling eq-9)",
+        "status": "accepted"
+      }
+    ],
+    "coproducts": []
+  },
+  "instance": {
+    "rows": {},
+    "tables": {}
+  }
+}

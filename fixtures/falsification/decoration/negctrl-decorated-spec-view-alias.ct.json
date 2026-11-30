@@ -1,0 +1,54 @@
+{
+  "format_version": "1.5",
+  "schema": {
+    "objects": [
+      "Change",
+      "Person",
+      "SpecCore"
+    ],
+    "arrows": [
+      {
+        "name": "spec_owner",
+        "src": "Change",
+        "tgt": "Person"
+      },
+      {
+        "name": "spec_core",
+        "src": "Change",
+        "tgt": "SpecCore"
+      }
+    ],
+    "equations": [],
+    "coproducts": []
+  },
+  "instance": {
+    "rows": {
+      "Change": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "Person": [
+        "p1",
+        "p2",
+        "p_mobile"
+      ],
+      "SpecCore": [
+        "sc_must",
+        "sc_impl"
+      ]
+    },
+    "tables": {
+      "spec_owner": {
+        "c1": "p1",
+        "c2": "p1",
+        "c3": "p2"
+      },
+      "spec_core": {
+        "c1": "sc_must",
+        "c2": "sc_must",
+        "c3": "sc_impl"
+      }
+    }
+  }
+}

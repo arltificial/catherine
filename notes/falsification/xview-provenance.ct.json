@@ -1,0 +1,15 @@
+{
+  "format_version": "1.5",
+  "schema": {
+    "objects": ["Change", "Person"],
+    "arrows": [
+      {"name": "spec_owner", "src": "Change", "tgt": "Person"},
+      {"name": "impl_owner", "src": "Change", "tgt": "Person"}
+    ],
+    "equations": [
+      {"lhs": ["spec_owner"], "rhs": ["impl_owner"], "rationale": "SEAM provenance: both views must name the same accountable owner of record for a change — source: runbook ops/ownership.md §1 (\"the owning team of record is single\") and corpus transcript claude/b417f19b", "status": "accepted"}
+    ],
+    "coproducts": []
+  },
+  "instance": {"rows": {}, "tables": {}}
+}

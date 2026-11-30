@@ -1,0 +1,63 @@
+// ARM (ii) — single-file Soufflé model over the same corpus (catherine-abx).
+// The four corpus claims as plain datalog constraints; facts are generated
+// from the corpus documents by fixtures/falsification/baseline2/gen_facts.py
+// (run: souffle falsify.dl -F facts/<variant> -D out/<variant>).
+//
+// Claim shapes mirror the host's spelling: a path applies its arrows in
+// listed order; an empty rhs is the identity at the lead arrow's source.
+// D1 = the two round-trip identities + the two core-preservation laws;
+// D2 = post(t) = pre(next(t)); D3 = closed, disjoint deploy-channel coverage;
+// D4 = spec_owner(c) = impl_owner(c).
+
+.decl chg(c:symbol)                       .input(chg)
+.decl spec_core(f:symbol,t:symbol)        .input(spec_core)
+.decl impl_core(f:symbol,t:symbol)        .input(impl_core)
+.decl realize(f:symbol,t:symbol)          .input(realize)
+.decl abstract(f:symbol,t:symbol)         .input(abstract)
+.decl trans(t:symbol)                     .input(trans)
+.decl pre(f:symbol,t:symbol)              .input(pre)
+.decl post(f:symbol,t:symbol)             .input(post)
+.decl next(f:symbol,t:symbol)             .input(next)
+.decl dt(r:symbol)                        .input(dt)
+.decl canary_inj(f:symbol,t:symbol)       .input(canary_inj)
+.decl staged_inj(f:symbol,t:symbol)       .input(staged_inj)
+.decl prod_inj(f:symbol,t:symbol)         .input(prod_inj)
+.decl spec_owner(f:symbol,t:symbol)       .input(spec_owner)
+.decl impl_owner(f:symbol,t:symbol)       .input(impl_owner)
+
+// D1 — round trip is the identity, and it preserves the core classification.
+.decl viol_tri_spec(c:symbol,x:symbol,v:symbol)
+viol_tri_spec(c,x,v) :- chg(c), realize(c,x), abstract(x,v), v != c.
+.decl viol_core_spec(c:symbol,w1:symbol,w2:symbol)
+viol_core_spec(c,w1,w2) :- chg(c), realize(c,x), abstract(x,y), spec_core(y,w1), spec_core(c,w2), w1 != w2.
+.decl viol_tri_impl(c:symbol,x:symbol,v:symbol)
+viol_tri_impl(c,x,v) :- chg(c), abstract(c,x), realize(x,v), v != c.
+.decl viol_core_impl(c:symbol,w1:symbol,w2:symbol)
+viol_core_impl(c,w1,w2) :- chg(c), abstract(c,x), realize(x,y), impl_core(y,w1), impl_core(c,w2), w1 != w2.
+
+// D2 — a transition's post stage is the next transition's pre stage.
+.decl viol_trans(t:symbol,l:symbol,r:symbol)
+viol_trans(t,l,r) :- trans(t), next(t,t2), pre(t2,l), post(t,r), l != r.
+
+// D3 — the declared channel coverage is closed and disjoint.
+.decl cov(d:symbol,a:symbol)
+cov(d,"canary_inj")  :- canary_inj(_,d).
+cov(d,"staged_inj")  :- staged_inj(_,d).
+cov(d,"prod_inj")    :- prod_inj(_,d).
+.decl viol_uncov(d:symbol)
+viol_uncov(d) :- dt(d), ! cov(d,_).
+.decl viol_dual(d:symbol,a:symbol,b:symbol)
+viol_dual(d,a,b) :- cov(d,a), cov(d,b), a < b.
+
+// D4 — both views name the same owner of record.
+.decl viol_prov(c:symbol,a:symbol,b:symbol)
+viol_prov(c,a,b) :- spec_owner(c,a), impl_owner(c,b), a != b.
+
+.output viol_tri_spec
+.output viol_core_spec
+.output viol_tri_impl
+.output viol_core_impl
+.output viol_trans
+.output viol_uncov
+.output viol_dual
+.output viol_prov

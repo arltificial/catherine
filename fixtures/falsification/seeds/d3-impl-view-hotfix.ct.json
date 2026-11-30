@@ -1,0 +1,190 @@
+{
+  "format_version": "1.5",
+  "schema": {
+    "objects": [
+      "Change",
+      "Person",
+      "ImplCore",
+      "Stage",
+      "Transition",
+      "Canary",
+      "Staged",
+      "Prod",
+      "DeployTarget"
+    ],
+    "arrows": [
+      {
+        "name": "impl_owner",
+        "src": "Change",
+        "tgt": "Person"
+      },
+      {
+        "name": "impl_core",
+        "src": "Change",
+        "tgt": "ImplCore"
+      },
+      {
+        "name": "realize",
+        "src": "Change",
+        "tgt": "Change"
+      },
+      {
+        "name": "abstract",
+        "src": "Change",
+        "tgt": "Change"
+      },
+      {
+        "name": "pre",
+        "src": "Transition",
+        "tgt": "Stage"
+      },
+      {
+        "name": "post",
+        "src": "Transition",
+        "tgt": "Stage"
+      },
+      {
+        "name": "next",
+        "src": "Transition",
+        "tgt": "Transition"
+      },
+      {
+        "name": "target",
+        "src": "Transition",
+        "tgt": "DeployTarget"
+      },
+      {
+        "name": "canary_inj",
+        "src": "Canary",
+        "tgt": "DeployTarget"
+      },
+      {
+        "name": "staged_inj",
+        "src": "Staged",
+        "tgt": "DeployTarget"
+      },
+      {
+        "name": "prod_inj",
+        "src": "Prod",
+        "tgt": "DeployTarget"
+      }
+    ],
+    "equations": [
+      {
+        "lhs": [
+          "next",
+          "pre"
+        ],
+        "rhs": [
+          "post"
+        ],
+        "rationale": "a deployment transition's post stage is the next transition's pre stage — source: runbook ops/release-rollout.md §2 (corpus transcript claude/b417f19b)",
+        "status": "accepted"
+      }
+    ],
+    "coproducts": [
+      {
+        "object": "DeployTarget",
+        "arrows": [
+          "canary_inj",
+          "staged_inj",
+          "prod_inj"
+        ],
+        "status": "accepted"
+      }
+    ]
+  },
+  "instance": {
+    "rows": {
+      "Change": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "Person": [
+        "p1",
+        "p2"
+      ],
+      "ImplCore": [
+        "ic_must",
+        "ic_impl"
+      ],
+      "Stage": [
+        "dev",
+        "staging",
+        "prod"
+      ],
+      "Transition": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "Canary": [
+        "canary"
+      ],
+      "Staged": [
+        "staged"
+      ],
+      "Prod": [
+        "prod"
+      ],
+      "DeployTarget": [
+        "d_canary",
+        "d_staged",
+        "d_prod",
+        "d_hotfix"
+      ]
+    },
+    "tables": {
+      "impl_owner": {
+        "c1": "p1",
+        "c2": "p1",
+        "c3": "p2"
+      },
+      "impl_core": {
+        "c1": "ic_must",
+        "c2": "ic_must",
+        "c3": "ic_impl"
+      },
+      "realize": {
+        "c1": "c1",
+        "c2": "c2",
+        "c3": "c3"
+      },
+      "abstract": {
+        "c1": "c1",
+        "c2": "c2",
+        "c3": "c3"
+      },
+      "pre": {
+        "t1": "dev",
+        "t2": "staging",
+        "t3": "prod"
+      },
+      "post": {
+        "t1": "staging",
+        "t2": "prod",
+        "t3": "prod"
+      },
+      "next": {
+        "t1": "t2",
+        "t2": "t3",
+        "t3": "t3"
+      },
+      "target": {
+        "t1": "d_canary",
+        "t2": "d_staged",
+        "t3": "d_hotfix"
+      },
+      "canary_inj": {
+        "canary": "d_canary"
+      },
+      "staged_inj": {
+        "staged": "d_staged"
+      },
+      "prod_inj": {
+        "prod": "d_prod"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": "1.5",
+  "schema": {
+    "objects": [
+      "AuditRecord",
+      "Auditor"
+    ],
+    "arrows": [
+      {
+        "name": "recorded_by",
+        "src": "AuditRecord",
+        "tgt": "Auditor"
+      }
+    ],
+    "equations": [],
+    "coproducts": []
+  },
+  "instance": {
+    "rows": {
+      "AuditRecord": [
+        "a1",
+        "a2"
+      ],
+      "Auditor": [
+        "aud_dpo"
+      ]
+    },
+    "tables": {
+      "recorded_by": {
+        "a1": "aud_dpo",
+        "a2": "aud_dpo"
+      }
+    }
+  }
+}

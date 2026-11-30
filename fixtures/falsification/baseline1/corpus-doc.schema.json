@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "catherine-abx corpus document (structural validation only — arm (i), schema half)",
+  "description": "Structural envelope of a .ct.json corpus document. Value-level defects (D1-D4) are out of scope for a schema by construction; this half validates document shape only. Recorded honestly in the ledger: the schema half is expected to catch 0 of the 4 seeded defects.",
+  "type": "object",
+  "required": ["format_version", "schema", "instance"],
+  "properties": {
+    "format_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "schema": {
+      "type": "object",
+      "required": ["objects", "arrows", "equations"],
+      "properties": {
+        "objects": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "arrows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "src", "tgt"],
+            "properties": {
+              "name": {"type": "string"},
+              "src": {"type": "string"},
+              "tgt": {"type": "string"}
+            }
+          }
+        },
+        "equations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["lhs", "rhs", "status"],
+            "properties": {
+              "lhs": {"type": "array", "items": {"type": "string"}},
+              "rhs": {"type": "array", "items": {"type": "string"}},
+              "rationale": {"type": "string"},
+              "status": {"enum": ["accepted", "rejected"]}
+            }
+          }
+        },
+        "coproducts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["object", "arrows", "status"],
+            "properties": {
+              "object": {"type": "string"},
+              "arrows": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+              "status": {"enum": ["accepted", "rejected"]}
+            }
+          }
+        }
+      }
+    },
+    "instance": {
+      "type": "object",
+      "required": ["rows", "tables"],
+      "properties": {
+        "rows": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "tables": {"type": "object", "additionalProperties": {"type": "object"}}
+      }
+    }
+  }
+}
