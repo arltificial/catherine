@@ -1846,3 +1846,86 @@
   the worktree — is what the tag gates run against.
   
   Previous entry: 1bcde7b1b2457a072526dbabe267fca0178ba19e4b11a1f300a0de740a119c03
+- 2026-11-30T14:09:52Z [id:d0e2a302840cb62a26504ef20bdcc50d610ea91305e7dbf373ee7fb8ea74a057] (#petri-net-refusal) Format: 1
+  Timestamp: 2026-11-30T14:09:32Z
+  Repo: /var/home/sasha/para/areas/dev/gh/at/catherine (github.com/arltificial/catherine) — no credentials included
+  Branch: main
+  HEAD: 31895cc42e53f9ba20f7557b57992f6236c7700e (31895cc)
+  Session: 01a22ca6-c313-76a3-822e-82e3ecf91de1
+  Task: document the refusal to add Petri-net semantics to catherine (docs-only decision record)
+  
+  Objective: record, with evidence, that catherine will not add Petri-net semantics (places, transitions, markings, firing, reachability, soundness) as a capability, while keeping net-definition evolution open as a probe subject only.
+  
+  Phase: review/documentation — the docs landed in the working tree; no code, no openspec change, no bd ticket.
+  
+  Current state:
+  - Investigation done in-session: the read-only corpus (~/cotorreo, conversation zai/c22ad1a2-da0c-4b04-a9d5-d080c0b3715e) scored against docs/VALUE.md axes A/B/C and against the measured probe ledger (survived: coproduct/0003, migration/0002, migration/0003, rule-lens-extracted/0002; killed: falsification/0004, composition/0002, naturality/0002, selector-state/0002, granularity/0002).
+  - Uncommitted working tree (6 files): new docs/ref/petri-net-refusal.md (the decision record, book-visible); docs/VALUE.md (+ "Refused domains"); docs/DESIGN.md §2 (+ non-goal bullet); docs/SUMMARY.md (+ Reference link); notes/decision-memo-2026-11-24.org (+ row in "Not doing (and why)"); new .wai/projects/catherine/research/2026-11-30-title-petri-nets-in-catherine-investigation-a.md (the "why", org-mode).
+  - Nothing committed. No bd issue opened (no work item). No CHANGELOG entry (docs-only; v0.6.0 was cut the same day).
+  
+  Essential decisions and constraints:
+  - The refusal is binding via notes/decision-memo-2026-11-24.org ("Not doing (and why)"); docs/ref/petri-net-refusal.md is the evidence-bearing statement.
+  - docs/ref/expressibility-dispositions.md deliberately untouched: runner.rs machine-reads that table and every row needs a live executable case; a scope refusal has no behavioral case to register.
+  - Explicitly NOT refused: (a) net-definition evolution as a domain probe (pre-registered expectations, floor control, executed baseline arm; killed/inconclusive are legitimate outcomes); (b) external model checkers (PM4Py/TINA) as CI side tools for WF-net soundness and reachability.
+  - Corpus contract: ~/cotorreo is read-only through the alias; cite conversation IDs, never mtimes.
+  - Authorization limits: no commit, no push, no bd issue creation was performed — a commit needs explicit user authorization.
+  
+  Exact next action: commit the six files as one atomic docs commit ("docs: refuse Petri-net semantics — decision record + gate pointers"), then optionally open the axis-B net-definition-evolution probe (design not started; would need its own pre-registered catalog).
+  
+  Validation (run this session, all clean): ah check → exit 0, 0 findings; just docs (mdbook 0.5.4) → book builds; just check-gap-claims → "every limitation claim names a disposition row id" (4 claim lines scanned).
+  
+  Unresolved / blockers: none. Unknown: whether the ecosystem will hold first-class net definitions as revised artifacts — that would justify the probe, never a capability. The beads tracked-export invariant applies only if a bd issue is created or closed; none was, so .beads/issues.jsonl is untouched.
+  
+  Ticket ownership: no ticket claimed in this session; `bd list --status in_progress --label branch:main` → none. Two in_progress issues exist under other labels (catherine-6g2, catherine-xdi — Lean/Kani lane); left untouched as other sessions' work.
+  
+  References: docs/ref/petri-net-refusal.md; docs/VALUE.md "Refused domains"; notes/decision-memo-2026-11-24.org §"Not doing (and why)"; ledger/probes/; corpus ~/cotorreo/raw/_conversations/zai/c22ad1a2-da0c-4b04-a9d5-d080c0b3715e/.
+  
+  Previous entry: none
+- 2026-11-30T14:49:30Z [id:17f28b38e45a2c181220368cd017f1ffb0bd926ad6f1bf66d50cd8098c38201f] (#resume-kernel-laws-release) Format: 1
+  Timestamp: 2026-11-30T14:55:00Z
+  Repo: arltificial/catherine (/var/home/sasha/para/areas/dev/gh/at/catherine)
+  Branch: main
+  HEAD: bf9e195 (pushed; tag v0.6.0 -> bf9e195)
+  Session: omp 2026-11-30
+  Task: kernel-laws epic implemented, reviewed, remediated, and released as v0.6.0
+  
+  Objective: orchestrate + complete the ready bd work (8qm selector-collision probe, 1bs identity arrows, then the whole kernel-laws epic t0o), rule-of-5 review the session, fix its findings, extend the Lean twin to formats 1.7-1.9, and release v0.6.0.
+  
+  Current phase: SHIPPED. v0.6.0 is RELEASED: GitHub release with 7 binaries (linux/darwin/win x amd64/arm64), crates.io published core->analysis->ledger->cli, remote main == tag == bf9e195. All session beads closed (8f4 remediation, cmk Lean twin, epic t0o + 7 children, 8qm, 1bs, ugc, abx). Local install of the CLI (cargo install --path crates/catherine-cli --locked) was running at save time.
+  
+  Validation (all on committed content): just ci exit 0; just lean exit 0 (lean-parity 209 total / 198 rust_checkable / 0 divergences / 0 build mismatches; axiom audit 18 declarations, no sorry); ah check --run-tests exit 0 (287 passed, 0 findings - the 5 pre-existing no-tests-ran correspondence gaps were fixed by closing the real one: validator rule GatesNotBlockedOnNonSurvived, procedure step 7 now enforced); pretender gate exit 0.
+  
+  Key decisions/constraints for the next agent:
+  - SemVer stays (biv closed, superseded) - releases are tag pushes; push requires explicit user authorization (granted for this release).
+  - Lean twin: Sigma/Pi migration is OUT of the twin's check-oracle scope by design (Rust-side mirror producer is check-surface only); one-sided-empty domain + orders/connection ARE mirrored now (openspec change extend-lean-twin-format19, left unarchived in openspec/changes/ - archiving is a separate review step).
+  - Rule-of-5 remediation commit partition caveat: commit 1135809's subject names Sigma/Pi but also carries the compose-law and evidence-sealing paths (amend pulled the draft preselection); content complete and correct.
+  - Uncommitted worktree changes (docs/DESIGN.md, docs/SUMMARY.md, new docs/ref/petri-net-refusal.md) are the USER's concurrent edits (petri-net refusal investigation) - do NOT commit or revert them; they are outside this session's scope.
+  - Pre-push hook battery runs ah check --run-tests (~400s): pushes that appear hung at 300s are just the hook; large transfers to ssh.github.com may drop mid-transfer (sigpipe 141) - retry succeeds.
+  - In-progress threads NOT this session's: kani epic catherine-xdi + catherine-6g2 (kernel-side ident interning; all 11 lane harnesses undetermined - recorded in docs/kani-lane.md), verus non-vacuity gate catherine-vvp.
+  
+  Exact next action: none owed for the released work. If continuing: bd ready shows the open non-epic tickets (kpn plan children etc.); resume the Kani lane via catherine-6g2 when picked up. /renew can resume this entry.
+- 2026-11-30T14:51:38Z [id:e5e137ca8b857b3d5e9562eae20de63fa8f37bd3391b7fdac461e29a99f7d186] (#resume-kernel-laws-release) Format: 1
+  Timestamp: 2026-11-30T15:05:00Z
+  Repo: arltificial/catherine (/var/home/sasha/para/areas/dev/gh/at/catherine)
+  Branch: main
+  HEAD: bf9e195 (pushed; tag v0.6.0 -> bf9e195)
+  Session: omp 2026-11-30
+  Task: kernel-laws epic implemented, reviewed, remediated, and released as v0.6.0
+  
+  Previous entry: 17f28b38e45a2c181220368cd017f1ffb0bd926ad6f1bf66d50cd8098c38201f
+  
+  Objective: orchestrate + complete the ready bd work (8qm selector-collision probe, 1bs identity arrows, then the whole kernel-laws epic t0o), rule-of-5 review the session, fix its findings, extend the Lean twin to formats 1.7-1.9, and release v0.6.0.
+  
+  Current phase: SHIPPED. v0.6.0 is RELEASED: GitHub release with 7 binaries (linux/darwin/win x amd64/arm64), crates.io published core->analysis->ledger->cli, remote main == tag == bf9e195. All session beads closed (8f4 remediation, cmk Lean twin, epic t0o + 7 children, 8qm, 1bs, ugc, abx). Local CLI install COMPLETE: catherine 0.6.0 at ~/.cargo/bin/catherine (replaced 0.5.0; smoke-checked: identity-fix rendering + exit 3 on violations).
+  
+  Validation (all on committed content): just ci exit 0; just lean exit 0 (lean-parity 209 total / 198 rust_checkable / 0 divergences / 0 build mismatches; axiom audit 18 declarations, no sorry); ah check --run-tests exit 0 (287 passed, 0 findings - the 5 pre-existing no-tests-ran correspondence gaps were fixed by closing the real one: validator rule GatesNotBlockedOnNonSurvived, procedure step 7 now enforced); pretender gate exit 0.
+  
+  Key decisions/constraints for the next agent:
+  - SemVer stays (biv closed, superseded) - releases are tag pushes; push requires explicit user authorization (granted for this release).
+  - Lean twin: Sigma/Pi migration is OUT of the twin's check-oracle scope by design; one-sided-empty domain + orders/connection ARE mirrored now (openspec change extend-lean-twin-format19, left unarchived in openspec/changes/ - archiving is a separate review step).
+  - Rule-of-5 remediation commit partition caveat: commit 1135809's subject names Sigma/Pi but also carries the compose-law and evidence-sealing paths (amend pulled the draft preselection); content complete and correct.
+  - Uncommitted worktree changes are the USER's concurrent edits (petri-net refusal investigation, growing: docs/DESIGN.md, docs/SUMMARY.md, docs/VALUE.md, notes/decision-memo-2026-11-24.org, docs/ref/petri-net-refusal.md, .wai research doc) - do NOT commit or revert them; they are outside this session's scope.
+  - Pre-push hook battery runs ah check --run-tests (~400s): pushes that appear hung at 300s are just the hook; large transfers to ssh.github.com may drop mid-transfer (sigpipe 141) - retry succeeds.
+  - In-progress threads NOT this session's: kani epic catherine-xdi + catherine-6g2 (kernel-side ident interning; all 11 lane harnesses undetermined - recorded in docs/kani-lane.md), verus non-vacuity gate catherine-vvp.
+  
+  Exact next action: none owed for the released work. If continuing: bd ready shows the open non-epic tickets (kpn plan children etc.); resume the Kani lane via catherine-6g2 when picked up. /renew can resume this entry.
