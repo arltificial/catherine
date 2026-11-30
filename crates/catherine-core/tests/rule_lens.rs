@@ -10,14 +10,13 @@
 //! golden fixtures (one per rule-table bug class) parsing with their
 //! documented policy and rule order, the closed predicate language, the
 //! labeled validation errors naming the offending element, the additive
-//! minor gate (1.3 known, 1.4 rejected), and the section's serialize/parse
-//! fixed point.
+//! minor gate (1.3 known, 1.4 rejected), and the serialize/parse fixed
+//! point.
 //!
-//! Rationale: openspec change `add-rule-lens` phase A (design.md
-//! Decisions 1/2/3) — no implicit precedence, a required total action, and
-//! a tiny decidable predicate language. The pinned hash is the P6 ledger's
-//! identity contract: content addressing must not shift for documents that
-//! predate the rule lens.
+//! Rationale: openspec change `add-rule-lens` (design.md Decisions 1/2/3)
+//! — no implicit precedence, a required total action, a tiny decidable
+//! predicate language. The pinned hash is the P6 ledger's identity
+//! contract: content addressing must not shift for pre-lens documents.
 
 use catherine_core::canonical::{canonical_bytes, serialize};
 use catherine_core::error::{ErrorCode, ParseError, SemanticError};

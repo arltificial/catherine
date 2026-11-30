@@ -217,6 +217,7 @@ fn self_loop_schema() -> Schema {
         keys: Vec::new(),
         coproducts: Vec::new(),
         pullbacks: Vec::new(),
+        orders: Vec::new(),
         stored: BTreeMap::new(),
     }
 }

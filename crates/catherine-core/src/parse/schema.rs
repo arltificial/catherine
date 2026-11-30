@@ -49,6 +49,12 @@ pub(super) struct RawSchema {
     pub(super) coproducts: Vec<RawCoproduct>,
     #[serde(default)]
     pub(super) pullbacks: Vec<RawPullback>,
+    /// Additive `schema.orders` (format 1.8, `add-declared-object-orders`):
+    /// declared row orders — a predicate family per object plus the
+    /// closure endomorphism whose extensiveness and monotonicity are
+    /// executed over it. Absent in every earlier document (hash-neutral).
+    #[serde(default)]
+    pub(super) orders: Vec<super::orders::RawOrder>,
     /// Additive `schema.stored` (ticket `catherine-kw9.3`): declared
     /// arrow → storing column(s). Deliberately not version-gated: it is
     /// presentation metadata the CLI's granularity lint reads and

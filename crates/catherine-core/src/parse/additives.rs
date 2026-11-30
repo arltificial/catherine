@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 /// order). Consumes the checked sections and returns the equations
 /// deferred to the post-glue resolution beside the input.
 pub(super) fn validate_additives(
-    additives: super::RawAdditives,
+    additives: super::sections::RawAdditives,
     checked: CheckedSections,
     spans: &Spans,
 ) -> Result<(ModelInput, Option<PendingEquations>), ParseError> {
@@ -65,9 +65,10 @@ fn model_input(
             objects: checked.objects,
             arrows: checked.arrows,
             equations: checked.equations,
-            keys: checked.keys,
-            coproducts: checked.coproducts,
-            pullbacks: checked.pullbacks,
+            keys: checked.structure.keys,
+            coproducts: checked.structure.coproducts,
+            pullbacks: checked.structure.pullbacks,
+            orders: checked.structure.orders,
         },
         row_index: checked.row_index,
         values: checked.values,

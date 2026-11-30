@@ -11,10 +11,11 @@
 
 use super::schema::{check_ident, check_status, StatusCheck};
 use super::spans::Spans;
+use super::subobject::{check_arrow_set, ArrowSetCheck};
 use crate::error::ErrorCode;
 use crate::model::{Arrow, Ident, Key};
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// One raw key declaration (format 1.3): the object, its arrow tuple, and
 /// the optional status (absent means accepted — the equation rule).
@@ -36,13 +37,14 @@ pub(super) struct KeyCtx<'a> {
     pub(super) spans: &'a Spans,
 }
 
-/// One key's arrow checks: the key's object, the declared arrows, the
-/// span index, and the arrows seen so far within this key.
-struct KeyCheck<'a> {
-    object: &'a Ident,
-    declared: &'a BTreeMap<Ident, Arrow>,
-    spans: &'a Spans,
-    seen: BTreeSet<Ident>,
+impl<'a> KeyCtx<'a> {
+    pub(super) fn of(decl: &Decl<'a>) -> Self {
+        Self {
+            objects: decl.objects,
+            arrows: decl.arrows,
+            spans: decl.spans,
+        }
+    }
 }
 
 /// Declarative keys (additive 1.3): the object ident and declaredness, a
@@ -66,13 +68,18 @@ pub(super) fn check_keys(
 /// tuple, and its status.
 fn check_key(base: &str, raw: &RawKey, ctx: &KeyCtx) -> Result<Key, crate::error::ParseError> {
     let object = key_object(base, raw, ctx)?;
-    let mut check = KeyCheck {
-        object: &object,
-        declared: ctx.arrows,
-        spans: ctx.spans,
-        seen: BTreeSet::new(),
-    };
-    let arrows = check_key_arrows(base, raw, &mut check)?;
+    let arrows = check_arrow_set(
+        &ArrowSetCheck {
+            declared: ctx.arrows,
+            object: &object,
+            spans: ctx.spans,
+            code: ErrorCode::InvalidKey,
+            subject: "key",
+        },
+        &format!("{base}/arrows"),
+        &raw.arrows,
+        "an injectivity claim needs at least one arrow",
+    )?;
     let status = check_status(&StatusCheck {
         status: raw.status.as_deref(),
         base,
@@ -99,6 +106,7 @@ fn key_object(base: &str, raw: &RawKey, ctx: &KeyCtx) -> Result<Ident, crate::er
     }
     Ok(object)
 }
+use super::Decl;
 
 /// One key's arrow tuple: non-empty, then each element validated at its
 /// own node (ident, declaredness, source, duplicate).

@@ -67,6 +67,7 @@ fn schema(pullbacks: Vec<Pullback>) -> Schema {
     Schema {
         objects,
         arrows,
+        orders: Vec::new(),
         equations: Vec::new(),
         keys: Vec::new(),
         coproducts: Vec::new(),

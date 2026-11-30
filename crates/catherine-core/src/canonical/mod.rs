@@ -24,6 +24,7 @@
 //! own tests pin wild's exact examples); equality of canonical bytes is
 //! the hash contract, asserted structurally everywhere else.
 
+mod instance;
 mod label;
 mod label_refine;
 mod predicate;

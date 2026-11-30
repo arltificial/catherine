@@ -194,6 +194,75 @@ The surface verifies a given map — it never synthesizes or searches for
 one. Probe: `ledger/probes/naturality/` (a `distinguish` baseline answers
 "instances differ", never "this map cell is incoherent").
 
+### Recipe F — federate a fleet instance (Σ)
+
+The federation question: *what does the union of every repo's config
+look like?* `migrate --direction sigma` runs the **Σ pushforward** — the
+union: source rows are summed into target rows along the declared
+`schema_map`, so one source row fanning out to several targets yields
+several target rows. Its two loud failures are on the *target* side:
+
+```console
+$ catherine migrate crates/catherine-cli/tests/fixtures/gap_suite/migrate_sigma_fanout.ct.json --direction sigma
+```
+
+```text
+migrate: ... 1 undelivered target row(s), 1 duplicated source row(s)
+undelivered-target-row: Config#3     — no source row delivers this target
+duplicated-source-row: Repo#0 → Config#0, Config#1, Config#2 — this source fans out
+```
+
+Honest boundary: Σ multiplies (a fanning source row appears more than
+once); Δ pulls back and drops (`lost data`, exit 8) — they answer
+different questions and report different failures. Without `--direction`
+nothing changes: the default is Δ, byte-identical with every pre-existing
+invocation.
+
+### Recipe G — state "every ticket has a test" (Π) — and why it is the wrong tool
+
+`migrate --direction pi` runs the **Π pushforward** — the product: for
+each target row, the product over that row's fiber. A product over an
+EMPTY fiber is the terminal element: Π *invents* a default row where
+nothing supplied one, and it says so — one `invented_default_row`
+finding naming the target row:
+
+```text
+invented-default-row: Config#2 (empty fiber)   — the product invented this row
+```
+
+But if your claim is **"every ticket has a test"**, Π is the WRONG tool:
+that is a totality claim — a surjectivity condition on the declared map
+— and it is already expressible as `keys` + dangling findings. `catherine
+check` reports the uncovered ticket as one `dangling` finding; Π reports
+invented rows only when a collapsing target's fiber is empty, which
+coincides with totality only by accident and reports it for the wrong
+reason. Use `check` for totality; use Π when you actually migrate
+data *to* a product and must see what the product invented.
+
+### Recipe H — verify a two-hop migration pipeline (compose)
+
+With maps `f: A→B`, `g: B→C` and the composite `h: A→C`, migrating
+through `f` then `g` MUST equal migrating through `h`. `migrate --compose
+<g.ct.json> <h.ct.json>` runs the composition law over instances: it
+computes both migrations from the first document's instance and compares
+row spaces and cells; the first disagreement is one `violation` (exit 3)
+naming the row and both composed values:
+
+```console
+$ catherine migrate pipeline_f.ct.json --compose pipeline_g.ct.json pipeline_h.ct.json --json
+{"ok":true,...,"data":{"outcome":"violation","disagreement":{
+ "arrow":"r","object":"A2","row":0,"value_object":"A2",
+ "one_hop":{"object":"A2","row":1},"two_hop":{"object":"A2"}}}}
+```
+
+A budget that expires (`--max-candidates`, the shared scope caps)
+returns `"outcome":"unknown"` with the exact scope explored
+(`rows_compared`, `cells_compared`) — never a clean pass. The three
+documents must meet: `g`'s schema is `f`'s target, `h`'s domain is `f`'s
+source and its target is `g`'s (`compose_schema_mismatch` otherwise).
+Probe: `crates/catherine-cli/tests/cli_migrate/compose.rs` against the
+`gap_suite/migrate_compose_*` fixtures.
+
 ## For humans
 
 - **Review models like code.** `.ct.json` files live in the repo; they diff
@@ -410,3 +479,50 @@ $ catherine check pullback_square_fault.ct.json --json
 ```
 
 `pullback` is the canonical index; `row`/`lhs`/`rhs` are dense row ids (`P#1`: `C#1` vs `C#0`).
+
+## Normalizing without losing information
+
+A normalizer — the corpus's "close the rows" step — is trustworthy when
+it never loses information: closing must move every row *up* an
+explicit refinement order, never sideways or down. Declare the order on
+the object (`schema.orders`, a family of agreement predicates: `x ≤ y`
+when every predicate `x` satisfies, `y` does too), then let `check`
+execute the two laws an equality with a core map cannot state:
+
+- **extensive** — `x ≤ cl(x)` for every row: the witness names the row
+  and the predicate its image loses (the "the round trip lost
+  something" claim, stated as an inequality at last);
+- **monotone** — `x ≤ y ⟹ cl(x) ≤ cl(y)`: refinement survives
+  normalization, so specs can be compared after closing, not only
+  before.
+
+Idempotence stays an ordinary equation (`cl;cl = cl`). The three
+failures are reported separately — a non-idempotent generator, a lossy
+truncation, and an order-destroying merge are different repairs.
+
+A document may also declare a **Galois connection** between two ordered
+objects: on one order entry, add `"connection": {"peer": "Impl", "f":
+"realize", "g": "abstract"}` with `f: Spec→Impl` and `g: Impl→Spec`.
+`check` then verifies the round trip `f(a) ≤ b ⟺ a ≤ g(b)` **one
+implication at a time**, each with its own witness — a one-sided
+failure means a different repair than a both-sided one, so the converse
+is never reported when only the forward implication fails.
+
+```json
+{"object": "Spec", "closure": "cl_s", "predicates": [["p", "q"]],
+ "status": "accepted",
+ "connection": {"peer": "Impl", "f": "realize", "g": "abstract"}}
+```
+
+With the connection and the identity equations landed, the induced
+triangles are plain equations that execute — `{"lhs": ["realize",
+"abstract", "realize"], "rhs": []}` on `Spec` and `{"lhs": ["abstract",
+"realize", "abstract"], "rhs": []}` on `Impl` (the empty side is the
+identity on the non-empty side's source).
+
+**A note on names.** Where the objects carry no declared order, the
+corpus's round-trip laws are **Galois / lens laws**, not adjunctions:
+an adjunction between preorders *is* a Galois connection, and the
+lens-style save/restore round trip is its unit/counit. Calling those
+laws "adjunctions" before an order exists anywhere is the survey's
+premature-adjunction trap — declare the order, then the word is earned.

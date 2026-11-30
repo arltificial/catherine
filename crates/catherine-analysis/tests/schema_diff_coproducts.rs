@@ -64,6 +64,7 @@ fn schema(coproducts: Vec<Coproduct>) -> Schema {
     Schema {
         objects,
         arrows,
+        orders: Vec::new(),
         equations: Vec::new(),
         keys: Vec::new(),
         coproducts,

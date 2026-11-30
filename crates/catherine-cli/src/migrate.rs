@@ -1,14 +1,17 @@
-//! Purpose: the `migrate` runner (add-delta-migration task 7) — one
-//! execution path for the Δ migration surface: load, reindex along the
-//! document's declared schema map, render the outcome, and decide the
-//! exit.
+//! Purpose: the `migrate` runner (add-delta-migration task 7;
+//! add-sigma-pi-migration tasks 2–3) — one execution path for the
+//! migration surface: load, run the `--direction` pushforward's verdict
+//! (Δ reindex, Σ union, Π product) or the `--compose` composition-law
+//! check, render the outcome, and decide the exit.
 //!
 //! Responsibilities: the same stream discipline as [`crate::run::run`]
 //! and the analysis runners (the envelope/payload to stdout, every
 //! error to stderr); the migration exit decision — lost data is a
 //! finding-bearing run (exit 8, [`crate::cli::LOST_DATA_EXIT_CODE`]), a
 //! lossless migration is clean (exit 0); the labeled `no_schema_map`
-//! error for a document without a declared map.
+//! error for a document without a declared map; the composition law's
+//! verdict — a violation is exit 3, a budget that expires is `unknown`
+//! with the exact scope explored, never clean.
 //!
 //! Rationale: no second pipeline — the same loader, the same envelope
 //! constructors, the same error emission as every other surface. A
@@ -31,6 +34,67 @@ use catherine_core::model::{Ident, Model, SchemaMap};
 use std::collections::BTreeMap;
 use std::io::Write;
 
+/// Which pushforward the run executes. `Delta` is the default reindex
+/// (byte-identical with every pre-`--direction` invocation); `Sigma` is
+/// the union; `Pi` is the product (catherine-y95). The enum owns the
+/// three verdict functions — the runner dispatches on it, never on
+/// strings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Delta,
+    Sigma,
+    Pi,
+}
+
+impl Direction {
+    /// The document spelling of the three executable directions; any
+    /// other value is `None`.
+    fn parse(text: &str) -> Option<Self> {
+        match text {
+            "delta" => Some(Self::Delta),
+            "sigma" => Some(Self::Sigma),
+            "pi" => Some(Self::Pi),
+            _ => None,
+        }
+    }
+
+    /// The direction's migration verdict: the shared transport with the
+    /// direction's own finding enumeration. `None` = the document
+    /// carries no schema map — not a migration.
+    fn verdict(self, model: &Model) -> Option<migrate::MigrationOutcome> {
+        match self {
+            Self::Delta => migrate::reindex(model),
+            Self::Sigma => migrate::sigma(model),
+            Self::Pi => migrate::pi(model),
+        }
+    }
+}
+
+/// The unknown `--direction` value's labeled error: the same honesty as
+/// every other refused input — named, never a guessed or clean run.
+fn unknown_direction(value: &str) -> LabeledError {
+    LabeledError {
+        code: "unknown_direction".to_string(),
+        line: None,
+        column: None,
+        message: format!(
+            "`{value}` is not a migration direction — `delta`, `sigma` or `pi`"
+        ),
+        hint: "use `--direction delta` (the default reindex), `--direction sigma` (the union) or `--direction pi` (the product)",
+    }
+}
+
+/// The `migrate` invocation's parsed surface, bundled so the runner and
+/// the dispatcher take one argument: the document carrying the map, the
+/// `--direction` spelling, the `--compose G H` document pair, and the
+/// composition comparison's candidate budget.
+pub(crate) struct MigrateRun<'a> {
+    pub model_path: &'a str,
+    pub direction: &'a str,
+    pub compose: Option<Vec<String>>,
+    pub max_candidates: usize,
+}
+
 /// Execute `model_path`'s declared migration once and render. Returns
 /// the process exit code. `quiet` suppresses the human lost-data lines
 /// (never the exit decision, never errors, never the machine envelope).
@@ -39,19 +103,15 @@ pub fn run_migrate(model_path: &str, ctx: &mut Ctx<'_, impl Write, impl Write>) 
         Ok(model) => model,
         Err(labeled) => return ctx.emit_error(&labeled),
     };
-    let Some(mut outcome) = migrate::reindex(&model) else {
+    let Some(mut outcome) = parsed.verdict(&model) else {
         return ctx.emit_error(&no_schema_map(model_path));
     };
     weaken_constraints(&model, &mut outcome);
-    ctx.print_warnings();
-    if ctx.json {
-        let envelope = render::migrate_envelope(&outcome, ctx.take_warnings());
-        write_envelope(&envelope, ctx.stdout, ctx.stderr, "migrate");
-    } else if !ctx.quiet {
-        for line in render::render_migrate(&outcome, &model.schema) {
-            let _ = writeln!(ctx.stdout, "{line}");
-        }
-    }
+    emit_outcome(
+        ctx,
+        render::render_migrate(&outcome, &model.schema),
+        |warnings| render::migrate_envelope(&outcome, warnings),
+    );
     migration_exit(&outcome.lost)
 }
 

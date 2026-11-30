@@ -9,21 +9,37 @@
 // D2 = post(t) = pre(next(t)); D3 = closed, disjoint deploy-channel coverage;
 // D4 = spec_owner(c) = impl_owner(c).
 
-.decl chg(c:symbol)                       .input(chg)
-.decl spec_core(f:symbol,t:symbol)        .input(spec_core)
-.decl impl_core(f:symbol,t:symbol)        .input(impl_core)
-.decl realize(f:symbol,t:symbol)          .input(realize)
-.decl abstract(f:symbol,t:symbol)         .input(abstract)
-.decl trans(t:symbol)                     .input(trans)
-.decl pre(f:symbol,t:symbol)              .input(pre)
-.decl post(f:symbol,t:symbol)             .input(post)
-.decl next(f:symbol,t:symbol)             .input(next)
-.decl dt(r:symbol)                        .input(dt)
-.decl canary_inj(f:symbol,t:symbol)       .input(canary_inj)
-.decl staged_inj(f:symbol,t:symbol)       .input(staged_inj)
-.decl prod_inj(f:symbol,t:symbol)         .input(prod_inj)
-.decl spec_owner(f:symbol,t:symbol)       .input(spec_owner)
-.decl impl_owner(f:symbol,t:symbol)       .input(impl_owner)
+// input relations; facts are CSV (default delimiter tab) under -F.
+.decl chg(c:symbol)
+.input chg
+.decl spec_core(f:symbol,t:symbol)
+.input spec_core
+.decl impl_core(f:symbol,t:symbol)
+.input impl_core
+.decl realize(f:symbol,t:symbol)
+.input realize
+.decl abstract(f:symbol,t:symbol)
+.input abstract
+.decl trans(t:symbol)
+.input trans
+.decl pre(f:symbol,t:symbol)
+.input pre
+.decl post(f:symbol,t:symbol)
+.input post
+.decl next(f:symbol,t:symbol)
+.input next
+.decl dt(r:symbol)
+.input dt
+.decl canary_inj(f:symbol,t:symbol)
+.input canary_inj
+.decl staged_inj(f:symbol,t:symbol)
+.input staged_inj
+.decl prod_inj(f:symbol,t:symbol)
+.input prod_inj
+.decl spec_owner(f:symbol,t:symbol)
+.input spec_owner
+.decl impl_owner(f:symbol,t:symbol)
+.input impl_owner
 
 // D1 — round trip is the identity, and it preserves the core classification.
 .decl viol_tri_spec(c:symbol,x:symbol,v:symbol)

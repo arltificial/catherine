@@ -1,0 +1,18 @@
+{
+  "format_version": "1.1",
+  "schema": {
+    "objects": ["P", "Q"],
+    "arrows": [{ "name": "w", "src": "Q", "tgt": "P" }],
+    "equations": []
+  },
+  "instance": { "rows": { "P": ["p0", "p1"], "Q": ["q0", "q1"] }, "tables": {} },
+  "schema_map": {
+    "target_schema": {
+      "objects": ["A2"],
+      "arrows": [{ "name": "r", "src": "A2", "tgt": "A2" }],
+      "equations": []
+    },
+    "objects": { "P": "A2", "Q": "A2" },
+    "arrows": { "w": ["r"] }
+  }
+}

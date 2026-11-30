@@ -1,0 +1,36 @@
+{
+  "format_version": "1.1",
+  "schema": {
+    "objects": ["Config", "Repo"],
+    "arrows": [
+      { "name": "pin1", "src": "Repo", "tgt": "Config" },
+      { "name": "pin2", "src": "Repo", "tgt": "Config" },
+      { "name": "pin3", "src": "Repo", "tgt": "Config" }
+    ],
+    "equations": []
+  },
+  "instance": {
+    "rows": {
+      "Config": ["_0", "_1", "_2", "_3"],
+      "Repo": ["_0", "_1"]
+    },
+    "tables": {
+      "pin1": { "_0": "_0", "_1": "_0" },
+      "pin2": { "_0": "_1", "_1": "_0" },
+      "pin3": { "_0": "_2", "_1": "_0" }
+    }
+  },
+  "schema_map": {
+    "target_schema": {
+      "objects": ["Config"],
+      "arrows": [
+        { "name": "pin1", "src": "Config", "tgt": "Config" },
+        { "name": "pin2", "src": "Config", "tgt": "Config" },
+        { "name": "pin3", "src": "Config", "tgt": "Config" }
+      ],
+      "equations": []
+    },
+    "objects": { "Config": "Config", "Repo": "Config" },
+    "arrows": { "pin1": ["pin1"], "pin2": ["pin2"], "pin3": ["pin3"] }
+  }
+}

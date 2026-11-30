@@ -19,7 +19,7 @@ use super::schema::{check_arrows, check_objects, RawSchema};
 use super::spans::Spans;
 use super::{check_structure, Decl};
 use crate::error::ErrorCode;
-use crate::model::{Coproduct, Ident, Key, Path, Pullback, Schema, SchemaMap};
+use crate::model::{Ident, Path, Schema, SchemaMap};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -42,14 +42,15 @@ fn validated_target(raw: &RawSchema, spans: &Spans) -> Result<Schema, crate::err
     let objects = check_objects(raw, &spans)?;
     let arrows = check_arrows(raw, &objects, &spans)?;
     let equations = check_equations(&raw.equations, &arrows, &spans)?;
-    let (keys, coproducts, pullbacks) = structural_checks(raw, &objects, &arrows, &spans)?;
+    let structure = structural_checks(raw, &objects, &arrows, &spans)?;
     Ok(Schema {
         objects,
         arrows,
         equations,
-        keys,
-        coproducts,
-        pullbacks,
+        keys: structure.keys,
+        coproducts: structure.coproducts,
+        pullbacks: structure.pullbacks,
+        orders: structure.orders,
         // Presentation metadata (ticket `catherine-kw9.3`), carried so a
         // round-tripped target schema keeps its declared sources.
         stored: raw
@@ -61,9 +62,10 @@ fn validated_target(raw: &RawSchema, spans: &Spans) -> Result<Schema, crate::err
 }
 
 /// The structural relations of a schema, checked in document order.
-type Structural = (Vec<Key>, Vec<Coproduct>, Vec<Pullback>);
+type Structural = super::RawStructure;
 
-/// The keys, coproducts, and pullbacks over the target's checked objects
+/// The keys, coproducts, pullbacks, and orders over the target's checked
+/// objects
 /// and arrows — the same triple behind every structural pass, so the
 /// target reuses the document schema's `check_structure` verbatim.
 fn structural_checks(

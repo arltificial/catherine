@@ -39,6 +39,13 @@ use std::collections::BTreeMap;
 mod transport;
 use transport::{build_instance, build_row_map, lost_cells_of, Placement, Report};
 
+mod compose;
+pub use compose::{compose, ComposeDisagreement, ComposeOutcome, ComposeSchemaMismatch};
+
+mod round_trip;
+pub use round_trip::NonInvertibilityProof;
+use round_trip::{collapse_proof, ProofScan};
+
 /// Why a finding was raised by the migration engine — the kind names the
 /// shape, the label (`executed`) names the weight, mirroring the P2
 /// taxonomy's contract.
@@ -76,6 +83,45 @@ pub enum MigrationFindingKind {
         /// separating row, or the first surviving row of the object.
         row: RowId,
     },
+    /// Σ's target-side gap (add-sigma-pi-migration): a target row no
+    /// source row delivers — the union left it with nothing.
+    UndeliveredTargetRow {
+        /// The target object owning the undelivered row.
+        object: Ident,
+        /// The undelivered target row.
+        row: RowId,
+    },
+    /// Σ's fan-out (add-sigma-pi-migration): one source row reaching
+    /// several target rows, reported ONCE per source row naming ALL its
+    /// targets — never once per resulting row.
+    DuplicatedSourceRow {
+        /// The source object owning the fanning-out row.
+        object: Ident,
+        /// The fanning-out source row.
+        row: RowId,
+        /// Every target row the source row reaches, in deterministic
+        /// order.
+        targets: Vec<TargetRow>,
+    },
+    /// Π's invention (add-sigma-pi-migration, catherine-y95): the
+    /// product over a target row's EMPTY fiber is the terminal element,
+    /// so the target carries a default row no source row produced.
+    InventedDefaultRow {
+        /// The target object owning the invented row.
+        object: Ident,
+        /// The invented target row.
+        row: RowId,
+    },
+}
+
+/// One named target row inside a Σ witness: the target object and the
+/// row the source row reaches there.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct TargetRow {
+    /// The target object.
+    pub object: Ident,
+    /// The target row, in the target's dense row space.
+    pub row: RowId,
 }
 
 /// A migration finding: the taxonomy shape (label + kind-with-witness),
@@ -110,20 +156,37 @@ impl MigrationFinding {
             },
         }
     }
-}
 
-/// Why the candidate inverse fails — the proof names the offending
-/// source element, an `(object, row)` pair, rather than failing at
-/// runtime.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct NonInvertibilityProof {
-    /// The source object whose element does not return to itself.
-    pub object: Ident,
-    /// The offending row: not recoverable by the candidate inverse.
-    pub row: RowId,
-    /// The proof text, naming the forward image and the sibling row
-    /// sharing it.
-    pub detail: String,
+    fn undelivered_target_row(object: &Ident, row: RowId) -> Self {
+        Self {
+            label: EpistemicLabel::Executed,
+            kind: MigrationFindingKind::UndeliveredTargetRow {
+                object: object.clone(),
+                row,
+            },
+        }
+    }
+
+    fn invented_default_row(object: &Ident, row: RowId) -> Self {
+        Self {
+            label: EpistemicLabel::Executed,
+            kind: MigrationFindingKind::InventedDefaultRow {
+                object: object.clone(),
+                row,
+            },
+        }
+    }
+
+    fn duplicated_source_row(object: &Ident, row: RowId, targets: Vec<TargetRow>) -> Self {
+        Self {
+            label: EpistemicLabel::Executed,
+            kind: MigrationFindingKind::DuplicatedSourceRow {
+                object: object.clone(),
+                row,
+                targets,
+            },
+        }
+    }
 }
 
 /// The pullback reindex result: the target instance, the row
@@ -176,6 +239,53 @@ fn enumerate_null_losses(map: &SchemaMap, model: &Model, lost: &mut Vec<Migratio
 /// a declared map is not a migration. The lost-data report includes the
 /// null-assigned objects' rows and the dropped arrows' valued cells.
 pub fn reindex(model: &Model) -> Option<MigrationOutcome> {
+    reindex_along(model, Pushforward::Delta)
+}
+
+/// Which pushforward one reindex executes — the engine-side spelling of
+/// the runner's `--direction`. The transport is shared; only the
+/// target-side fiber enumeration is direction-conditional.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pushforward {
+    /// The default reindex (byte-identical with every pre-`--direction`
+    /// invocation).
+    Delta,
+    /// The union: its two target-side findings.
+    Sigma,
+    /// The product: its invented-default finding (catherine-y95).
+    Pi,
+}
+
+/// The Σ pushforward (add-sigma-pi-migration): the same transport as Δ —
+/// the union's target row space is the base preimage's rows, the same
+/// enumeration Δ addresses target rows by — with the union's two
+/// target-side failures enumerated on top of the shared machinery's
+/// findings: an `undelivered_target_row` per target row whose fiber is
+/// empty (no source row delivers it), and one `duplicated_source_row`
+/// per source row reaching several target rows, naming all of them.
+/// A target with a single preimage has no collapse and no fibers, so
+/// Σ ≡ Δ there: neither finding can arise.
+pub fn sigma(model: &Model) -> Option<MigrationOutcome> {
+    reindex_along(model, Pushforward::Sigma)
+}
+
+/// The Π pushforward (catherine-y95): the product over each target
+/// row's fiber. A product over an EMPTY fiber is the terminal element,
+/// so Π INVENTS a default row where no source row supplied one — the
+/// opposite failure of Δ (which loses) and Σ (which duplicates or
+/// leaves empty). One `invented_default_row` per empty fiber, naming
+/// the target row. Single-preimage targets are inert: no collapse, no
+/// fibers, no findings. Π deliberately does NOT report totality claims
+/// ("every X has a Y") — those are keys+dangling's job, and borrowing
+/// Π for them would be a right answer for the wrong reason.
+pub fn pi(model: &Model) -> Option<MigrationOutcome> {
+    reindex_along(model, Pushforward::Pi)
+}
+
+/// One execution path for all three pushforwards: the transport is
+/// shared, and only the target-side fiber enumeration is
+/// direction-conditional.
+fn reindex_along(model: &Model, pushforward: Pushforward) -> Option<MigrationOutcome> {
     let map = model.schema_map.as_ref()?;
     let mut lost = Vec::new();
     enumerate_null_losses(map, model, &mut lost);
@@ -188,6 +298,14 @@ pub fn reindex(model: &Model) -> Option<MigrationOutcome> {
             lost: &mut lost,
         },
     );
+    if let Pushforward::Sigma | Pushforward::Pi = pushforward {
+        let side = match pushforward {
+            Pushforward::Sigma => Side::Sigma,
+            Pushforward::Pi => Side::Pi,
+            Pushforward::Delta => unreachable!("matched above"),
+        };
+        lost.extend(target_side_losses(map, model, side));
+    }
     lost.sort();
     Some(MigrationOutcome {
         instance,
@@ -231,168 +349,3 @@ pub fn round_trip(
     collapse_proof(scan)
 }
 
-/// One forward-image group's proof context: the source object being
-/// analyzed, its rows, and the middle object its rows are placed on.
-struct Group<'a> {
-    source: &'a Model,
-    forward: &'a SchemaMap,
-    object: &'a Ident,
-    rows: &'a [RowId],
-    target: &'a Ident,
-}
-
-/// One proof scan's shared context: the source model, the forward map,
-/// the candidate inverse, and the candidate's row correspondence.
-struct ProofScan<'a> {
-    source: &'a Model,
-    forward: &'a SchemaMap,
-    inverse: &'a SchemaMap,
-    back_row_map: &'a BTreeMap<Ident, BTreeMap<RowId, RowId>>,
-}
-
-/// One offending element: its source row, its forward image, and what
-/// the candidate inverse returns for that image.
-struct Offense<'a> {
-    row: RowId,
-    image: RowId,
-    returned: Option<(&'a Ident, RowId)>,
-}
-
-/// The proof scan: every source element the forward map keeps is carried
-/// to its forward image and back through the candidate inverse; the
-/// return is compared as an `(object, row)` pair, never as a bare row
-/// id, so per-object dense row spaces cannot be confused. Objects are
-/// walked in name order and each object's rows by position, so the
-/// smallest offender is deterministic.
-fn collapse_proof(scan: ProofScan<'_>) -> Option<NonInvertibilityProof> {
-    for (object, rows) in &scan.source.instance.rows {
-        if let Some(proof) = object_proof(&scan, object, rows) {
-            return Some(proof);
-        }
-    }
-    None
-}
-
-/// One source object's element scan: the first row whose return is
-/// missing or differs is that group's offender. A missing return place,
-/// a return to another object, and a return to another row are all
-/// non-identities.
-fn object_proof(
-    scan: &ProofScan<'_>,
-    object: &Ident,
-    rows: &[RowId],
-) -> Option<NonInvertibilityProof> {
-    let target = scan.forward.objects.get(object).and_then(|a| a.as_ref())?;
-    let group = Group {
-        source: scan.source,
-        forward: scan.forward,
-        object,
-        rows,
-        target,
-    };
-    group.non_returning(scan)
-}
-
-impl ProofScan<'_> {
-    /// The element the candidate inverse returns for a middle element: the
-    /// object it maps `target` onto and the back row it places `image` at.
-    /// `None` = no return place (the inverse does not map `target` back, or
-    /// the middle row has no place in the returned object).
-    fn element_return<'a>(&'a self, target: &Ident, image: RowId) -> Option<(&'a Ident, RowId)> {
-        let back = self.inverse.objects.get(target)?.as_ref()?;
-        let row = *self.back_row_map.get(back)?.get(&image)?;
-        Some((back, row))
-    }
-}
-
-impl Group<'_> {
-    /// The first element of the group whose forward image is not returned
-    /// by the candidate inverse, as a non-invertibility proof.
-    fn non_returning(&self, scan: &ProofScan<'_>) -> Option<NonInvertibilityProof> {
-        let placed = Placement {
-            model: self.source,
-            map: self.forward,
-        };
-        for (index, &row) in self.rows.iter().enumerate() {
-            let Some(image) = placed.of(self.object, index) else {
-                continue;
-            };
-            let returned = scan.element_return(self.target, image);
-            if returned != Some((self.object, row)) {
-                let offense = Offense {
-                    row,
-                    image,
-                    returned,
-                };
-                return Some(self.offending(&offense));
-            }
-        }
-        None
-    }
-
-    /// The proof for one offending element, with the sibling source row
-    /// sharing its forward image (when the group has one) named in the
-    /// detail.
-    fn offending(&self, offense: &Offense<'_>) -> NonInvertibilityProof {
-        NonInvertibilityProof {
-            object: self.object.clone(),
-            row: offense.row,
-            detail: self.proof_detail(offense),
-        }
-    }
-
-    /// The element phrase of the proof text: the element's forward image and
-    /// the sibling sharing it, when one exists.
-    fn element_phrase(&self, offense: &Offense<'_>) -> String {
-        let sibling = sibling_of(self, offense.row, offense.image);
-        let pair = sibling.map(|sibling| {
-            if sibling.0 <= offense.row.0 {
-                (sibling, offense.row)
-            } else {
-                (offense.row, sibling)
-            }
-        });
-        match pair {
-            Some((low, high)) => format!(
-                "rows {} and {} of {} share the forward image {} row {}",
-                low.0, high.0, self.object.0, self.target.0, offense.image.0
-            ),
-            None => format!(
-                "row {} of {} has the forward image {} row {}",
-                offense.row.0, self.object.0, self.target.0, offense.image.0
-            ),
-        }
-    }
-
-    /// The proof text: the element's forward image (and the sibling sharing
-    /// it), what the candidate inverse actually returns, and the
-    /// non-recovery verdict.
-    fn proof_detail(&self, offense: &Offense<'_>) -> String {
-        let element = self.element_phrase(offense);
-        let outcome = match offense.returned {
-            Some((back, back_row)) => format!(
-                "the candidate inverse returns {} row {}",
-                back.0, back_row.0
-            ),
-            None => "the candidate inverse returns no place".to_string(),
-        };
-        format!(
-            "{element}; {outcome}, so row {} is not recoverable under the candidate inverse",
-            offense.row.0
-        )
-    }
-}
-
-/// The source row sharing `row`'s forward image, when the group has one.
-fn sibling_of(group: &Group<'_>, row: RowId, image: RowId) -> Option<RowId> {
-    let placed = Placement {
-        model: group.source,
-        map: group.forward,
-    };
-    group
-        .rows
-        .iter()
-        .enumerate()
-        .find(|(index, other)| **other != row && placed.of(group.object, *index) == Some(image))
-        .map(|(_, other)| *other)
-}

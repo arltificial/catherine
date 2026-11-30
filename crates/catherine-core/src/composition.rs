@@ -223,6 +223,35 @@ pub struct PullbackSource {
     pub arrows: Vec<String>,
 }
 
+/// The document that declared an order and the documents declaring its
+/// predicate arrows (the closure arrow keeps the object/arrow
+/// attribution rules).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OrderSource {
+    /// The declaring document.
+    pub declaring: String,
+    /// Documents declaring the order's predicate arrows, flattened over
+    /// the family, first-declaration order.
+    pub arrows: Vec<String>,
+}
+
+/// The per-declaration attribution side tables: for each declaration
+/// kind, the documents declaring it, aligned with the schema's canonical
+/// order (per-equation with `schema.equations`, and so on).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sources {
+    /// Per-equation attribution, aligned with `schema.equations`.
+    pub equation_sources: Vec<EquationSource>,
+    /// Per-key attribution, aligned with `schema.keys`.
+    pub key_sources: Vec<KeySource>,
+    /// Per-coproduct attribution, aligned with `schema.coproducts`.
+    pub coproduct_sources: Vec<CoproductSource>,
+    /// Per-pullback attribution, aligned with `schema.pullbacks`.
+    pub pullback_sources: Vec<PullbackSource>,
+    /// Per-order attribution, aligned with `schema.orders`.
+    pub order_sources: Vec<OrderSource>,
+}
+
 /// The glued model: the union schema and instance plus the attribution
 /// side tables and the empty-interface flag.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -238,14 +267,9 @@ pub struct Glued {
     pub empty_interface: bool,
     /// The input names, in input order.
     pub documents: Vec<String>,
-    /// Per-equation attribution, aligned with `schema.equations`.
-    pub equation_sources: Vec<EquationSource>,
-    /// Per-key attribution, aligned with `schema.keys`.
-    pub key_sources: Vec<KeySource>,
-    /// Per-coproduct attribution, aligned with `schema.coproducts`.
-    pub coproduct_sources: Vec<CoproductSource>,
-    /// Per-pullback attribution, aligned with `schema.pullbacks`.
-    pub pullback_sources: Vec<PullbackSource>,
+    /// The per-declaration attribution side tables (equations, keys,
+    /// coproducts, pullbacks, orders).
+    pub sources: Sources,
     /// Per-arrow declaring documents, first-declaration order.
     pub arrow_sources: BTreeMap<Ident, Vec<String>>,
 }
@@ -271,24 +295,46 @@ pub fn glue(documents: &[Document]) -> Result<Glued, CompositionError> {
     let (coproducts, coproduct_sources) =
         resolve::merge_coproducts(documents, &parts.arrow_sources);
     let (pullbacks, pullback_sources) = resolve::merge_pullbacks(documents, &parts.arrow_sources);
-    let stored = merge_stored(documents);
+    let (orders, order_sources) = resolve::merge_orders(documents, &parts.arrow_sources);
+    Ok(Declarations {
+        equations,
+        keys,
+        coproducts,
+        pullbacks,
+        orders,
+        sources: Sources {
+            equation_sources,
+            key_sources,
+            coproduct_sources,
+            pullback_sources,
+            order_sources,
+        },
+    })
+}
+
+/// Glue the documents by declared name. A singleton glue is the identity on
+/// its model — every dense id remaps to itself and the merged arrow set is
+/// the document's own — so one resolver and one set of merge rules serve one
+/// document or many.
+pub fn glue(documents: &[Document]) -> Result<Glued, CompositionError> {
+    let parts = merge::merge_schema(documents)?;
+    let instance = instance::merge_instance(documents, &parts)?;
+    let declared = merge_declarations(&parts, documents)?;
     Ok(Glued {
         schema: Schema {
             objects: parts.objects,
             arrows: parts.arrows,
-            equations,
-            keys,
-            coproducts,
-            pullbacks,
-            stored,
+            equations: declared.equations,
+            keys: declared.keys,
+            coproducts: declared.coproducts,
+            pullbacks: declared.pullbacks,
+            orders: declared.orders,
+            stored: merge_stored(documents),
         },
         instance,
         empty_interface: interface::empty_interface(documents),
         documents: documents.iter().map(|doc| doc.name.clone()).collect(),
-        equation_sources,
-        key_sources,
-        coproduct_sources,
-        pullback_sources,
+        sources: declared.sources,
         arrow_sources: parts.arrow_sources,
     })
 }

@@ -49,6 +49,16 @@ pub(super) struct PullbackCtx<'a> {
     pub(super) spans: &'a Spans,
 }
 
+impl<'a> PullbackCtx<'a> {
+    pub(super) fn of(decl: &Decl<'a>) -> Self {
+        Self {
+            objects: decl.objects,
+            arrows: decl.arrows,
+            spans: decl.spans,
+        }
+    }
+}
+
 /// One declaration's check: its base JSON pointer and the repeated-arrow
 /// set (per declaration) over the shared context.
 struct PullbackCheck<'a> {
@@ -245,3 +255,4 @@ impl PullbackCheck<'_> {
         Ok(())
     }
 }
+use super::Decl;

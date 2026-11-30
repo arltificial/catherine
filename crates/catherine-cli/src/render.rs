@@ -29,15 +29,17 @@
 //!
 //! Layout: the §5 finding renderer lives here; the labeled-error type
 //! is [`errors`], the envelope constructors are [`envelope`], the
-//! analysis view structs/renderers are [`analysis`], and the migration
-//! payload is [`migrate`]. The re-exports keep the `render::` paths
-//! stable for the callers.
+//! analysis view structs/renderers are [`analysis`], the migration
+//! payload is [`migrate`], and the order/connection violation block is
+//! [`order`]. The re-exports keep the `render::` paths stable for the
+//! callers.
 
 mod analysis;
 pub(crate) mod diff;
 mod envelope;
 mod errors;
 mod migrate;
+mod order;
 mod rules;
 mod text;
 
@@ -58,7 +60,9 @@ pub use crate::render::envelope::{
 };
 pub use crate::render::errors::LabeledError;
 #[allow(unused_imports)] // pub surface kept stable at `render::`
-pub use crate::render::migrate::{migrate_envelope, render_migrate, MigrateData};
+pub use crate::render::migrate::{
+    compose_envelope, migrate_envelope, render_compose, render_migrate, ComposeData, MigrateData,
+};
 #[allow(unused_imports)] // pub surface kept stable at `render::`
 pub use crate::render::rules::{render_rules, rules_envelope, RuleScopeView, RulesData};
 
@@ -174,6 +178,7 @@ fn render_violation(w: &ViolationWitness, schema: &Schema, label: &str) -> Vec<S
         }
         ViolationWitness::Coproduct(witness) => render_coproduct_violation(witness, schema, label),
         ViolationWitness::Pullback(witness) => render_pullback_violation(witness, schema, label),
+        ViolationWitness::Order(witness) => order::render_order_violation(witness, schema, label),
         // Interim honest arm so the binary builds for every suite while
         // the `add-migration-naturality` render polish lands: the head
         // names the broken square, the witness row carries the values.

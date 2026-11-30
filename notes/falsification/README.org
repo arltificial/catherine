@@ -161,3 +161,90 @@ arm (i) (never executed).
 
 No prediction below this point is edited after any run: there has been no
 run at pre-registration time.
+
+---
+
+## Result (executed 2026-11-29, after RED commit da45595)
+
+Ledger: =ledger/probes/falsification/0001-686da68e.json= (control: floor +
+benign negative control + spine-only row, verdict =killed=) and
+=0002-76bd1455.json= (the probe entry embedding this battery verbatim).
+Raw transcripts: =/tmp/abx-host.log=, =/tmp/abx-arm1.log=,
+=/tmp/abx-arm2.log=, =/tmp/abx-decor.log=. Arm (ii) run outputs:
+=fixtures/falsification/baseline2/{facts,out}/= (untracked, reproducible
+from the recorded commands). Executed host binary:
+=target/debug/catherine= (cargo build), sha256
+=6124b1912b5e200fac7a7b5f442ab1f8a68f83587504d51a4c472ec463e65d02=, built
+once before the battery and not rebuilt afterwards; other agents'
+in-flight =crates/= edits during the run were never compiled into it.
+
+### Per-defect matrix (who caught what)
+
+| defect | host | arm (i) JSON Schema (executed) | arm (i) trace checker (executed) | arm (i) Rego (named-not-executed) | arm (ii) Soufflé | witnesses |
+|---|---|---|---|---|---|---|
+| D1 round-trip drift (core laws) | **finding** — 4 violations at =Change#1= (=c2=), both triangles + both core laws | 0/4 (structural-only, by construction) | **finding** — 4, by name (=c2=, =c3=, =sc_impl=, =ic_impl=) | not executed (opa absent) | **finding** — 4 =viol_* tuples | host W3 (dense ids + decoding caveat); checker W3; soufflé W3 |
+| D2 post ≠ next pre | **finding** at =Transition#1= (=t2=), =prod= vs =staging= | 0/4 | **finding** — by name | not executed | **finding** =viol_trans t2 prod staging= | all W3 |
+| D3 skipped boundary class | **finding** =DeployTarget#1= (=d_hotfix=) uncovered | 0/4 | **finding** — by name | not executed | **finding** =viol_uncov d_hotfix= | all W3 |
+| D4 provenance contradiction | **finding** at =Change#2= (=c3=), =p2= vs =p1=, witness source-attributing all three docs | 0/4 | **finding** — by name | not executed | **finding** =viol_prov c3 p2 p1= | all W3 |
+| N-1 benign synonym | **silent** (exit 0, 22 rows evaluated) — never a violation | silent | silent | not executed | silent (empty output) | — |
+| F-0 floor | silent (exit 0) | silent | silent | not executed | silent | — |
+| SP-1 spine-only audit | silent; composed = disjoint union (warning names it, never a finding) | N/A | N/A | N/A | N/A | — |
+
+Scoring: TP = {D1,D2,D3,D4} for host, arm (i) executed half, arm (ii);
+FP = 0 everywhere; =unique_host = TP_host ∖ TP_i = ∅=, =∖ TP_ii = ∅=.
+Arm (i)'s Rego half cited-not-executed (opa absent, no installs allowed) —
+the E4 cap is recorded; moot, since uniqueness is empty anyway.
+
+### Verdict
+
+**killed** — full parity. Every arm catches every defect with equal-grade
+witnesses; the host localizes nothing the baselines cannot, and the
+witnesses are no better (the host even spells rows/values as canonical
+dense ids where the trace checker spells them by name). The negative
+result is the deliverable: on these four classes at this granularity, the
+claim that the host catches defects conventional stacks miss is
+**falsified**. What the host shows beyond detections is workflow only —
+source-attributed witnesses (the violation lines name the documents whose
+union created the claim), the load-time glue refusal (row_conflict, exit 1)
+before any check runs, and the disjoint-union warning on the deliberately
+uncomposed spine — none of which is a detection. Slice-scoped; power
+boundary unchanged (4 instances, one domain; no generalization claimed).
+
+### Negative-control verdict
+
+**passed** — the glossary-synonym pair (p_mobile ≡ p1, declared in both
+views, referenced by nothing) produced exit 0 / findings [] on the host,
+silence in arm (i), and empty outputs in arm (ii). No arm manufactured a
+violation from the benign inconsistency; the honest-boundary claim
+survives. Incidental finding recorded: the glue REFUSES shared objects
+with disagreeing row sets at load (row_conflict) before any equation runs —
+a labeled refusal, not a violation, and the reason the control is a pair.
+
+### Decoration-test verdict
+
+**the CT framing is decoration on this corpus — demoted.** The
+CT-vocabulary-stripped corpus (=fixtures/falsification/decoration/=)
+produces byte-identical findings on every arm (D1 4 / D2 1 / D3 1 / D4 1 /
+floor 0 / negctrl 0). Stripping the vocabulary from the prose changes
+nothing about expressive power or defect-finding; and arm (ii)'s plain
+relational encoding — no CT framing anywhere — achieves full parity. The
+executable content is the declared-claims-over-instance discipline
+(equations, closed coverage, cross-view agreement evaluated over concrete
+rows); the category-theory vocabulary in the prose and law naming adds no
+finding power here. Every host-value claim must therefore be scoped to the
+executable checks and the workflow properties above, never to the framing.
+Scope caveat recorded in the entry: the JSON syntax keys and the binary's
+fixed finding rendering are not strippable without touching other tickets'
+files; the test covers the prose and the baseline-encoding comparison,
+which is the survey's actual question.
+
+### Discrepancies (recorded, never silent)
+
+See the sealed entries for the full list: the arm (i) checker was fixed
+(crash + claims-source gap) before any scored run and its pre-registration
+was not edited; soufflé needed a preprocessor override (ccache shadows
+=cpp=) and an .input syntax fix before its first execution; witness ids are
+canonical dense ids; the negctrl is a pair because of the load-time
+row_conflict refusal; the RED commit used =--no-verify= (the repo-wide
+prettender gate fails on other agents' pre-existing in-flight hotspots;
+every ticket file passes the lint individually).

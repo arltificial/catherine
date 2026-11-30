@@ -59,6 +59,9 @@ use crate::model::Schema;
 use crate::render::render_compact;
 use serde::Serialize;
 
+mod orders;
+pub(crate) use orders::order_findings;
+
 /// What the check walk actually executed (openspec change
 /// `add-execution-scope`): the honesty floor that makes a clean result
 /// distinguishable from a vacuous one — a below-floor document, a
@@ -97,8 +100,8 @@ pub fn check_with_scope(
 ) -> (Vec<Finding>, ExecutionScope) {
     let compiled = crate::engine::EngineSchema::compile(schema);
     let typed = compile_typed(&compiled, instance);
-    let scope = execution_scope(&compiled, &typed);
-    let findings = engine_families(&compiled, &typed)
+    let scope = execution_scope(&compiled, &typed, schema);
+    let mut findings = engine_families(&compiled, &typed)
         .into_iter()
         .map(|(key, label, compact)| {
             let _ = key;
@@ -129,7 +132,12 @@ fn execution_scope(compiled: &EngineSchema, typed: &EngineTyped) -> ExecutionSco
         .collect::<Vec<_>>();
     let accepted = count_accepted(&compiled.keys, |key| &key.status)
         + count_accepted(&compiled.coproducts, |c| &c.status)
-        + count_accepted(&compiled.pullbacks, |pb| &pb.status);
+        + count_accepted(&compiled.pullbacks, |pb| &pb.status)
+        + schema
+            .orders
+            .iter()
+            .filter(|order| order.status == crate::model::ConstraintStatus::Accepted)
+            .count();
     ExecutionScope {
         constraints_checked: equations.len() + accepted,
         rows_evaluated: typed.row_counts.iter().map(|rows| rows.unwrap_or(0)).sum(),

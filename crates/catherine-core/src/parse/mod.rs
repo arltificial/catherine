@@ -42,18 +42,21 @@ mod deferred;
 mod equations;
 mod instance_map;
 mod keys;
+mod orders;
 mod predicate;
 mod pullbacks;
 mod rows;
 mod rule_presentation;
 mod schema;
 mod schema_map;
+mod sections;
 mod serde_error;
 mod spans;
+mod subobject;
 mod tables;
 
 use crate::error::{ErrorCode, ParseError, SemanticError};
-use crate::model::{Arrow, Coproduct, Equation, Ident, Key, Model, Pullback, RowId};
+use crate::model::{Arrow, Coproduct, Equation, Ident, Key, Model, Order, Pullback, RowId};
 use rows::check_rows;
 pub use rows::RowNames;
 
@@ -63,8 +66,10 @@ use coproducts::{check_coproducts, CoproductCtx};
 pub(crate) use deferred::{parse_deferred, PendingEquations};
 use equations::check_equations;
 use keys::{check_keys, KeyCtx};
+use orders::{check_orders, OrderCtx};
 use pullbacks::{check_pullbacks, PullbackCtx};
 use schema::{check_arrows, check_objects, check_version, RawDoc, RawSchema};
+use sections::required_sections;
 use serde_error::doc_err;
 use spans::{scan_spans, Spans};
 use std::collections::BTreeMap;
@@ -98,45 +103,6 @@ fn reject(spans: &Spans, pointer: &str, code: ErrorCode, message: String) -> Par
     spans.semantic(pointer, code, message)
 }
 
-/// The document's sections after the version gate: the required
-/// `schema`/`instance` pair (each rejected in document order — `schema`
-/// first, then `instance`) plus the three optional additive sections.
-/// Split out of `validate_with` (mechanical lint refactor; no behavior
-/// change) so `validate_with`'s forwarding calls stay inside the
-/// function-size gate.
-/// The required `schema`/`instance` pair plus the three optional additive
-/// sections, in document order.
-type RawSections = (RawSchema, schema::RawInstance, RawAdditives);
-
-/// The optional additive sections, in document order.
-type RawAdditives = (
-    Option<schema_map::RawSchemaMap>,
-    Option<rule_presentation::RawRulePresentation>,
-    Option<instance_map::RawInstanceMap>,
-);
-
-fn required_sections(doc: RawDoc, spans: &Spans) -> Result<RawSections, ParseError> {
-    let RawDoc {
-        schema,
-        instance,
-        schema_map,
-        rule_presentation,
-        instance_map,
-        ..
-    } = doc;
-    let Some(schema) = schema else {
-        return Err(spans.syntax("", "missing required field `schema`"));
-    };
-    let Some(instance) = instance else {
-        return Err(spans.syntax("", "missing required field `instance`"));
-    };
-    Ok((
-        schema,
-        instance,
-        (schema_map, rule_presentation, instance_map),
-    ))
-}
-
 /// The parse composition, step by step (each step delegated):
 /// 1. version gate — unknown majors are never interpreted, not a partial
 ///    or guessed parse;
@@ -159,20 +125,24 @@ fn required_sections(doc: RawDoc, spans: &Spans) -> Result<RawSections, ParseErr
 ///    sourced at the apex, exactly two same-target cospan arrows, no
 ///    repeated arrow name, status, canonical order (absent/empty =
 ///    hash-neutral);
-/// 9. instance rows — repeated JSON keys caught from the span scan before
-///    serde's last-wins map can drop them; object keys declared; row idents
-///    checked per list (unknown instance keys already failed
-///    deserialization, never read as an empty section);
-/// 10. instance tables — repeated keys, declared arrows, declared src
+/// 9. orders (additive 1.8) — object declaredness, a declared
+///    endomorphic closure arrow, a non-empty predicate family of
+///    keys-grammar arrow sets sharing a target, status, canonical order
+///    (absent/empty = hash-neutral);
+/// 10. instance rows — repeated JSON keys caught from the span scan before
+///     serde's last-wins map can drop them; object keys declared; row idents
+///     checked per list (unknown instance keys already failed
+///     deserialization, never read as an empty section);
+/// 11. instance tables — repeated keys, declared arrows, declared src
 ///     rows, values that are declared target rows or `null`;
-/// 11. instance map (additive 1.4) — declared target names preserved as
+/// 12. instance map (additive 1.4) — declared target names preserved as
 ///     data, total coverage of every declared row (absent = hash-neutral);
-/// 12. schema map (additive 1.1) — declared data only, totality over the
+/// 13. schema map (additive 1.1) — declared data only, totality over the
 ///     declared source elements, targets declared (absent = hash-neutral);
-/// 13. rule presentation (additive 1.2) — declared domain, typed columns,
+/// 14. rule presentation (additive 1.2) — declared domain, typed columns,
 ///     decidable predicates, required actions, declared policy (absent =
 ///     hash-neutral);
-/// 14. the normalized model — dense rows, total value vectors, canonical
+/// 15. the normalized model — dense rows, total value vectors, canonical
 ///     equation, key, coproduct, and pullback order — plus the [`RowNames`]
 ///     side table (the presentation names, indexed by those dense ids); the
 ///     names never enter the model.
@@ -206,9 +176,7 @@ struct CheckedSections {
     pending: Option<PendingEquations>,
     row_index: BTreeMap<String, BTreeMap<String, RowId>>,
     values: BTreeMap<Ident, Vec<Option<RowId>>>,
-    keys: Vec<Key>,
-    coproducts: Vec<Coproduct>,
-    pullbacks: Vec<Pullback>,
+    structure: RawStructure,
 }
 
 /// The required sections as one check target: the raw schema, the raw
@@ -263,9 +231,7 @@ fn check_sections(
         pending,
         row_index,
         values,
-        keys: structure.0,
-        coproducts: structure.1,
-        pullbacks: structure.2,
+        structure,
     })
 }
 
@@ -273,7 +239,8 @@ fn check_sections(
 type DataSections = (RowIndex, Values, RawStructure);
 
 /// The instance and structural sections over the schema's checked
-/// objects and arrows: rows, value tables, keys, coproducts, pullbacks.
+/// objects and arrows: rows, value tables, keys, coproducts, pullbacks,
+/// orders.
 fn checked_data_sections(
     sections: &SectionCtx,
     objects: &BTreeMap<Ident, ()>,
@@ -316,39 +283,25 @@ fn checked_instance(
     Ok((row_index, values))
 }
 
-/// The three structural checks over the same (schema, objects, arrows)
+/// The structural checks over the same (schema, objects, arrows)
 /// triple, gathered so `validate_with` stays inside the file-size gate's
 /// per-function cap without changing check order or messages.
-/// Keys, coproducts, and pullbacks discovered in one schema, in check order.
-type RawStructure = (Vec<Key>, Vec<Coproduct>, Vec<Pullback>);
+/// Keys, coproducts, pullbacks, and orders discovered in one schema, in
+/// check order.
+struct RawStructure {
+    keys: Vec<Key>,
+    coproducts: Vec<Coproduct>,
+    pullbacks: Vec<Pullback>,
+    orders: Vec<Order>,
+}
 
 fn check_structure(schema: &RawSchema, decl: &Decl) -> Result<RawStructure, ParseError> {
-    let spans = decl.spans;
-    let keys = check_keys(
-        schema,
-        KeyCtx {
-            objects: decl.objects,
-            arrows: decl.arrows,
-            spans,
-        },
-    )?;
-    let coproducts = check_coproducts(
-        schema,
-        CoproductCtx {
-            objects: decl.objects,
-            arrows: decl.arrows,
-            spans,
-        },
-    )?;
-    let pullbacks = check_pullbacks(
-        schema,
-        PullbackCtx {
-            objects: decl.objects,
-            arrows: decl.arrows,
-            spans,
-        },
-    )?;
-    Ok((keys, coproducts, pullbacks))
+    Ok(RawStructure {
+        keys: check_keys(schema, KeyCtx::of(decl))?,
+        coproducts: check_coproducts(schema, CoproductCtx::of(decl))?,
+        pullbacks: check_pullbacks(schema, PullbackCtx::of(decl))?,
+        orders: check_orders(schema, OrderCtx::of(decl))?,
+    })
 }
 
 /// Additive `schema.stored` (ticket `catherine-kw9.3`): presentation

@@ -22,7 +22,7 @@ use crate::render;
 use crate::run::{exit_code, write_envelope};
 use catherine_analysis::pattern::{self, LensFindings, PatternLens};
 use catherine_core::findings::Finding;
-use catherine_core::migrate::{MigrationFinding, MigrationFindingKind};
+use catherine_core::migrate::MigrationFinding;
 use catherine_core::model::Schema;
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use serde::Serialize;
@@ -192,30 +192,13 @@ pub(super) fn outcome_exit(findings: &LensFindings) -> i32 {
     }
 }
 
-/// The lost-data human lines, the migrate renderer's spelling:
-/// `lost-row: Object#n`, `lost-cell: arrow at Object#n` (the owner object
-/// resolved from the source schema, the same totality fallback).
+/// The lost-data human lines: the migrate renderer's own `lost_line`
+/// spelling — one copy, so the two surfaces cannot drift (and the Σ
+/// kinds render identically wherever migration findings surface).
 pub(super) fn render_migrations(findings: &[MigrationFinding], schema: &Schema) -> Vec<String> {
     findings
         .iter()
-        .map(|finding| match &finding.kind {
-            MigrationFindingKind::LostRow { object, row } => {
-                format!("lost-row: {}#{}", object.0, row.0)
-            }
-            MigrationFindingKind::LostCell { arrow, row } => {
-                let owner = schema
-                    .arrows
-                    .get(arrow)
-                    .map(|decl| format!("{}#{}", decl.src.0, row.0))
-                    .unwrap_or_else(|| row.0.to_string());
-                format!("lost-cell: {} at {}", arrow.0, owner)
-            }
-            MigrationFindingKind::Weakened {
-                constraint,
-                object,
-                row,
-            } => format!("weakened: {constraint} — witness {}#{}", object.0, row.0),
-        })
+        .map(|finding| crate::render::lost_line(finding, schema))
         .collect()
 }
 

@@ -112,6 +112,7 @@ fn schema_for_properties() -> Schema {
             .map(|o| (ident(o), ()))
             .collect::<BTreeMap<_, _>>(),
         arrows,
+        orders: Vec::new(),
         equations: vec![],
         keys: Vec::new(),
         coproducts: Vec::new(),

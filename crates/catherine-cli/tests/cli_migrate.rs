@@ -30,6 +30,8 @@ mod common;
 
 #[path = "cli_migrate/bogart_rehearsal.rs"]
 mod bogart_rehearsal;
+#[path = "cli_migrate/compose.rs"]
+mod compose;
 
 use common::{code, envelope, lost, stderr, stdout, try_run};
 use serde_json::Value;

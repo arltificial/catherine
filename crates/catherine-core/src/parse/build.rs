@@ -5,7 +5,7 @@
 
 use super::rows::{self, RowNames};
 use crate::model::{
-    Arrow, Coproduct, Equation, Ident, Instance, InstanceMap, Key, Model, Pullback, RowId,
+    Arrow, Coproduct, Equation, Ident, Instance, InstanceMap, Key, Model, Order, Pullback, RowId,
     RulePresentation, Schema, SchemaMap, Version,
 };
 use std::collections::BTreeMap;
@@ -32,6 +32,7 @@ pub(super) struct SchemaParts {
     pub(super) keys: Vec<Key>,
     pub(super) coproducts: Vec<Coproduct>,
     pub(super) pullbacks: Vec<Pullback>,
+    pub(super) orders: Vec<Order>,
 }
 
 /// The normalized model plus the name side table: dense rows per declared
@@ -82,6 +83,7 @@ fn normalized_schema(parts: SchemaParts) -> Schema {
         keys: parts.keys,
         coproducts: parts.coproducts,
         pullbacks: parts.pullbacks,
+        orders: parts.orders,
         // Attached by `validate_with` from the raw document's
         // `schema.stored` (ticket `catherine-kw9.3`); empty here.
         stored: BTreeMap::new(),

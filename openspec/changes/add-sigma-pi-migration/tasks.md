@@ -11,16 +11,16 @@ Meter: `just ci` and `ah check --run-tests`.
 
 ## 1. Σ — the union, with its two target-side failures
 
-- [ ] 1.1 RED: fixture with (a) a target row whose fiber is empty and
+- [x] 1.1 RED: fixture with (a) a target row whose fiber is empty and
       (b) one source row reaching three targets; `migrate --direction
       sigma` fails, asserting one `undelivered target row` finding for
       (a) and exactly one `duplicated source row` finding for (b) naming
       the source and all three targets; existing `migrate` invocations
       byte-identical (golden).
-- [ ] 1.2 GREEN: `--direction` plumbing plus Σ in the migrate runner;
+- [x] 1.2 GREEN: `--direction` plumbing plus Σ in the migrate runner;
       new finding labels `undelivered_target_row` / `duplicated_source_row`;
       summary prints both counts; exit class matches the lost-data class.
-- [ ] 1.3 Refactor: share the fiber enumeration between Δ and Σ so the
+- [x] 1.3 Refactor: share the fiber enumeration between Δ and Σ so the
       two cannot drift.
 
 ## 2. Π — the product, and the default row it invents

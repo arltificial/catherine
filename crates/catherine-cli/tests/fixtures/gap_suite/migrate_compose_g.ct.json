@@ -1,0 +1,18 @@
+{
+  "format_version": "1.1",
+  "schema": {
+    "objects": ["M1", "M2"],
+    "arrows": [{ "name": "t", "src": "M2", "tgt": "M1" }],
+    "equations": []
+  },
+  "instance": { "rows": { "M1": ["_0", "_1"], "M2": ["_0", "_1"] }, "tables": {} },
+  "schema_map": {
+    "target_schema": {
+      "objects": ["A2"],
+      "arrows": [{ "name": "r", "src": "A2", "tgt": "A2" }],
+      "equations": []
+    },
+    "objects": { "M1": "A2", "M2": "A2" },
+    "arrows": { "t": ["r"] }
+  }
+}

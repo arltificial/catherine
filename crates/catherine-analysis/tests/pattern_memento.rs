@@ -65,6 +65,9 @@ fn migration_key(
         MigrationFindingKind::LostRow { .. } => "lost_row",
         MigrationFindingKind::LostCell { .. } => "lost_cell",
         MigrationFindingKind::Weakened { .. } => "weakened",
+        MigrationFindingKind::UndeliveredTargetRow { .. } => "undelivered_target_row",
+        MigrationFindingKind::DuplicatedSourceRow { .. } => "duplicated_source_row",
+        MigrationFindingKind::InventedDefaultRow { .. } => "invented_default_row",
     };
     let label = match finding.label {
         EpistemicLabel::Executed => "executed",
@@ -93,6 +96,11 @@ fn lost_cells(outcome: &LensOutcome) -> Vec<(String, usize)> {
             }
             MigrationFindingKind::Weakened { constraint, .. } => {
                 panic!("unexpected weakened: {constraint}")
+            }
+            MigrationFindingKind::UndeliveredTargetRow { .. }
+            | MigrationFindingKind::DuplicatedSourceRow { .. }
+            | MigrationFindingKind::InventedDefaultRow { .. } => {
+                panic!("unexpected sigma/pi finding in a delta run")
             }
         })
         .collect()

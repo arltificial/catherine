@@ -46,6 +46,15 @@ pub(crate) fn assert_witness_in_scope(inputs: (&Schema, &TypedInstance), finding
                 "the generated fixture declares no pullbacks, so the check emits no pullback witness"
             );
         }
+        // The generated fixture declares no orders
+        // (`fixture::assemble` fills `orders` with `Vec::new()`),
+        // so the order pass has nothing to evaluate; this arm stays
+        // honest by refusing a witness the fixture cannot justify.
+        FindingKind::Violation(ViolationWitness::Order(_)) => {
+            panic!(
+                "the generated fixture declares no orders, so the check emits no order witness"
+            );
+        }
         FindingKind::Redundant(_)
         | FindingKind::Contradiction(_)
         | FindingKind::Underconstraint(_)

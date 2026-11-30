@@ -49,11 +49,11 @@ pub struct Case {
     pub observe: fn() -> Observation,
 }
 
-/// The disposition table's expected registration count: fourteen rows
-/// (eight `gap` and six `closed` at this revision). This is the one
+/// The disposition table's expected registration count: sixteen rows
+/// (four `gap` and twelve `closed` at this revision). This is the one
 /// place the number is written down; [`all`] cross-checks it against the
 /// registry length so a registration change must update it deliberately.
-pub const EXPECTED_ROWS: usize = 15;
+pub const EXPECTED_ROWS: usize = 17;
 
 /// Every registered case, in disposition-table order.
 pub fn all() -> Vec<Case> {
@@ -98,6 +98,11 @@ fn declaration_cases() -> Vec<Case> {
             observe: schema::pullback_absence,
         },
         Case {
+            id: "galois-connection-absence",
+            fixtures: &["galois_connection.ct.json"],
+            observe: schema::galois_connection_absence,
+        },
+        Case {
             id: "non-functorial-schema-map",
             fixtures: &["nonfunctorial_schema_map.ct.json"],
             observe: migration::non_functorial_schema_map,
@@ -123,6 +128,19 @@ fn execution_cases() -> Vec<Case> {
             id: "vacuous-clean-instances",
             fixtures: &["zero_rows_instance.ct.json"],
             observe: migration::vacuous_clean_instances,
+        },
+        Case {
+            id: "sigma-pi-composition-absence",
+            fixtures: &[
+                "migrate_pi_empty.ct.json",
+                "migrate_pi_witnessed.ct.json",
+                "migrate_compose_divergent_f.ct.json",
+                "migrate_compose_g.ct.json",
+                "migrate_compose_divergent_h.ct.json",
+                "migrate_compose_agreeing_f.ct.json",
+                "migrate_compose_agreeing_h.ct.json",
+            ],
+            observe: migration::sigma_pi_composition_absence,
         },
         Case {
             id: "selector-collision-claims",
@@ -173,6 +191,6 @@ fn execution_cases() -> Vec<Case> {
 fn assert_count(registered: usize) {
     assert_eq!(
         registered, EXPECTED_ROWS,
-        "the disposition table registers fourteen rows at this revision"
+        "the disposition table registers seventeen rows at this revision"
     );
 }

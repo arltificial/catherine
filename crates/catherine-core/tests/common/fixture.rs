@@ -209,6 +209,7 @@ pub fn assemble(case: &FixtureCase) -> (Schema, Instance) {
             keys: Vec::new(),
             coproducts: Vec::new(),
             pullbacks: Vec::new(),
+            orders: Vec::new(),
             stored: BTreeMap::new(),
         },
         Instance {

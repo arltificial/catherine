@@ -75,6 +75,9 @@ fn spelling(variant: ContractVariant) -> &'static str {
             MigrationFindingKind::LostRow { .. } => "lost_row",
             MigrationFindingKind::LostCell { .. } => "lost_cell",
             MigrationFindingKind::Weakened { .. } => "weakened",
+            MigrationFindingKind::UndeliveredTargetRow { .. } => "undelivered_target_row",
+            MigrationFindingKind::DuplicatedSourceRow { .. } => "duplicated_source_row",
+            MigrationFindingKind::InventedDefaultRow { .. } => "invented_default_row",
         },
         ContractVariant::Label(label) => match label {
             EpistemicLabel::Executed => "executed",

@@ -26,7 +26,7 @@ use crate::render::{self, LabeledError, SourcedFinding};
 use catherine_core::checks::ExecutionScope;
 use catherine_core::composition::{glue, parse_document, CompositionError, Document, Glued};
 use catherine_core::findings::{DomainQuestion, Finding, FindingKind, ViolationWitness};
-use catherine_core::model::Schema;
+use catherine_core::model::{Ident, Schema};
 use std::io::Write;
 
 pub mod merge;
@@ -142,22 +142,27 @@ fn sources_for(finding: &Finding, glued: &Glued) -> Option<Vec<String>> {
 fn violation_sources(witness: &ViolationWitness, glued: &Glued) -> Option<Vec<String>> {
     match witness {
         ViolationWitness::Equation(witness) => glued
+            .sources
             .equation_sources
             .get(witness.equation)
             .map(equation_docs),
-        ViolationWitness::Key(witness) => glued.key_sources.get(witness.key).map(key_docs),
-        ViolationWitness::Naturality(witness) => glued
-            .arrow_sources
-            .get(&witness.arrow)
-            .map(|sources| dedup(sources)),
+        ViolationWitness::Key(witness) => glued.sources.key_sources.get(witness.key).map(key_docs),
+        ViolationWitness::Naturality(witness) => arrow_docs(glued, &witness.arrow),
         ViolationWitness::Coproduct(witness) => glued
+            .sources
             .coproduct_sources
             .get(witness.coproduct)
             .map(coproduct_docs),
         ViolationWitness::Pullback(witness) => glued
+            .sources
             .pullback_sources
             .get(witness.pullback())
             .map(pullback_docs),
+        ViolationWitness::Order(witness) => glued
+            .sources
+            .order_sources
+            .get(witness.order())
+            .map(order_docs),
         // The migration-naturality witness has no glue side table yet; its
         // attribution belongs to the migration-naturality surface, so no
         // source line is fabricated here.
@@ -219,7 +224,7 @@ fn path_docs(
 fn contradiction_docs(scope: &[usize], glued: &Glued) -> Vec<String> {
     let per_equation: Vec<Vec<String>> = scope
         .iter()
-        .filter_map(|index| glued.equation_sources.get(*index))
+        .filter_map(|index| glued.sources.equation_sources.get(*index))
         .map(equation_docs)
         .collect();
     let sources: Vec<&String> = per_equation.iter().flatten().collect();

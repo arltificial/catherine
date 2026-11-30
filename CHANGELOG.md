@@ -9,6 +9,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Migration pushforwards — `--direction sigma|pi` on `migrate`
+  (`add-sigma-pi-migration` §1–2, `catherine-7c5`, `catherine-y95`):
+  Σ is the union (left pushforward) — for each collapsing target row it
+  sums the source rows that reach it, reporting `undelivered_target_row`
+  (empty fiber) and `duplicated_source_row` (once per source row, naming
+  all its targets); Π is the product (right pushforward) — a product
+  over an empty fiber is the terminal element, so Π invents one default
+  row and reports it as `invented_default_row`; a totality claim ("every
+  X has a Y") is deliberately NOT a Π finding (that is keys + dangling's
+  job). Default `delta` keeps byte-identical output; Δ, Σ and Π share
+  one fiber enumeration (`arrow_reaches`) so the directions cannot
+  drift. No format version bump (reuses `schema_map`).
+- Migration composition law — `migrate --compose <G> <H>`
+  (`add-sigma-pi-migration` §3, `catherine-aci`): migrating via f then g
+  must equal migrating via the declared composite h; the first
+  disagreement is a violation naming the row and both values (an absent
+  value spelled honestly); budget expiry returns `unknown` with the
+  explored scope, never a clean pass.
+- Declared object orders — `schema.orders`
+  (`add-declared-object-orders` §1–2, `catherine-di7`): per object, a
+  closure endomorphism plus a predicate family (the keys grammar) with
+  `x <= y iff forall i. P_i(x) implies P_i(y)`. Extensiveness and
+  monotonicity are executable with separate witnesses (a non-closed row
+  naming the lost predicate; an ordered pair whose images are
+  unordered); a closure that merely preserves an already-closed set
+  without being extensive is still caught. Absent section is
+  hash-neutral and silent. Additive format marker `KNOWN_MINOR` 7 → 8.
+- Galois connections — `connection: {peer, f, g}` on an `schema.orders`
+  entry (`add-declared-object-orders` §3, `catherine-4zc`): a declared
+  pair f ⊣ g is checked per implication (`f(a) <= b` / `a <= g(b)`),
+  each with its own witness — a one-sided failure names the implication,
+  the rows and both images, and the converse is not reported as failing.
+  With identity arrows landed, the induced triangle laws are stated as
+  plain identity-path equations and execute. Additive format marker
+  `KNOWN_MINOR` 8 → 9.
+- Falsification program (`catherine-abx`): a control corpus (3 tools, 2
+  cross-view equation documents, 4 seeded defects D1–D4) executed
+  against the host and two baselines (JSON Schema + trace checker;
+  Soufflé), with a benign negative control and a decoration test. Honest
+  result, recorded in `ledger/probes/falsification/`: all arms catch all
+  4 defects with equal-grade witnesses — on these classes the host beats
+  neither baseline; its residual value is workflow (source-attributed
+  witnesses, load-time refusals), not detection. Negative control:
+  silent, as required. CT framing demoted on this corpus.
+
+### Changed
+
+- eco-views corpus re-modeled to identity-arrow spellings upstream and
+  vendored (`catherine-ugc`): `adjunction.ct.json` states the triangle
+  laws directly, the vendored underconstraint envelope is regenerated at
+  the identity-law spelling (round-trip family 1611 → 0), and the
+  upstream `NOTE.org` documents the 4 → 8 drift-finding change as drift
+  made visible by the identity laws.
+
 - Identity arrows — the empty path as the explicit identity form
   (`add-identity-arrows`, `catherine-1bs`): an equation side may be `[]`,
   the identity on the equation's domain object, derived from the

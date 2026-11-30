@@ -34,6 +34,7 @@ pub(crate) fn dispatch_command(
         C::Diff { .. } => diff_command(command, ctx),
         C::Query { .. } => query_command(command, ctx),
         C::Migrate { model } => migrate_command(model, ctx),
+        C::Migrate { .. } => migrate_command(command, ctx),
         C::Rules { .. } => rules_command(command, ctx),
         C::Pattern { .. } => pattern::command(command, ctx),
     }

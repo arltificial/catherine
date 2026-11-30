@@ -24,6 +24,7 @@ fn swap_schema() -> Schema {
     Schema {
         objects,
         arrows,
+        orders: Vec::new(),
         equations: vec![
             eq(&["f", "f", "f"], &["f"], ConstraintStatus::Accepted),
             eq(&["f"], &["f", "f"], ConstraintStatus::Proposed),

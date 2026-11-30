@@ -19,7 +19,7 @@
 use super::{
     CompositionError, CoproductSource, Document, EquationSource, KeySource, PullbackSource,
 };
-use crate::model::{Arrow, Coproduct, Equation, Ident, Key, Path, Pullback};
+use crate::model::{Arrow, Coproduct, Equation, Ident, Key, Order, Path, Pullback};
 use std::collections::BTreeMap;
 
 /// Merge every input's equations in canonical order, resolving each

@@ -49,6 +49,7 @@ pub(crate) struct SchemaInput<'a> {
 
 pub(crate) fn schema(input: SchemaInput) -> Schema {
     Schema {
+        orders: Vec::new(),
         objects: input
             .objects
             .iter()

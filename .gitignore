@@ -38,3 +38,6 @@ lean/.lake/
 # openspec/specs + workspace metadata — see docs/SUMMARY.md)
 docs/generated/
 crates/catherine-verus/parity/target
+
+# Souffle run outputs (regenerable — notes/falsification/README.org)
+fixtures/falsification/baseline2/out/

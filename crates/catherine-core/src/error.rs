@@ -74,6 +74,15 @@ pub enum ErrorCode {
     /// the message names the exact defect at its node (the `invalid_key`
     /// discipline).
     InvalidPullback,
+    /// A declared order is not a well-formed preorder claim over this
+    /// schema: undeclared object or closure arrow, a closure arrow that
+    /// is not an endomorphism on the order's object, an empty predicate
+    /// family, a predicate member that is empty, repeats an arrow,
+    /// references an undeclared arrow, is not sourced at the order's
+    /// object, or whose arrows do not share a target. One code because
+    /// every case is the same defect class — the message names the exact
+    /// defect at its node (the `invalid_key` discipline).
+    InvalidOrder,
     /// A field the accepted format version does not define appeared at a
     /// known document node (top level, schema, equation, key, coproduct,
     /// pullback, instance, additive section, predicate). Rejected, never
@@ -103,6 +112,7 @@ impl ErrorCode {
             Self::IncompleteInstanceMap => "incomplete_instance_map",
             Self::InvalidCoproduct => "invalid_coproduct",
             Self::InvalidPullback => "invalid_pullback",
+            Self::InvalidOrder => "invalid_order",
             Self::UnknownField => "unknown_field",
         }
     }

@@ -9,7 +9,8 @@
 //!
 //! Responsibilities: pin the parse rule (one-sided empty accepted,
 //! both-empty rejected at the equation's node), the version gate (1.7
-//! known, 1.8 rejected, no per-feature floor), the canonical `[]` form and
+//! known, above the current cap rejected, no per-feature floor), the
+//! canonical `[]` form and
 //! hash neutrality, the executed identity (domain derived from the
 //! non-empty side, the identity side's witness value = the row's own id),
 //! and the dangling rule.
@@ -170,8 +171,9 @@ fn dangling_side_stays_not_evaluable_not_identity() {
     );
 }
 
-/// Decision 5: `1.7` is the known minor; `1.8` is rejected at the
-/// `format_version` node — the bump is the only rejection boundary.
+/// Decision 5: `1.7` is the known minor of this change's landing; the
+/// cap has since moved (1.9, the orders' connection) — above the cap is
+/// rejected at the `format_version` node, the only rejection boundary.
 #[test]
 fn known_minor_is_1_7_and_1_8_is_rejected() {
     let mut text = doc(INVOLUTION, (r#""a""#, r#""a": "a""#));

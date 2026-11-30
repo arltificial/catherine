@@ -45,6 +45,16 @@ pub(super) struct CoproductCtx<'a> {
     pub(super) spans: &'a Spans,
 }
 
+impl<'a> CoproductCtx<'a> {
+    pub(super) fn of(decl: &Decl<'a>) -> Self {
+        Self {
+            objects: decl.objects,
+            arrows: decl.arrows,
+            spans: decl.spans,
+        }
+    }
+}
+
 /// One coproduct's injection checks: the coproduct object, the declared
 /// arrows, the span index, and the arrows seen so far within this
 /// declaration.
@@ -217,3 +227,4 @@ fn injection_shape(
     }
     Ok(())
 }
+use super::Decl;

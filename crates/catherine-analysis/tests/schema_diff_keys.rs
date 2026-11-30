@@ -43,6 +43,7 @@ fn endo_schema(keys: Vec<Key>) -> Schema {
     Schema {
         objects,
         arrows,
+        orders: Vec::new(),
         equations: Vec::new(),
         keys,
         coproducts: Vec::new(),

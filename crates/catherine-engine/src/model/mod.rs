@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 
 mod relations;
 
-pub use relations::{Coproduct, Key, Pullback};
+pub use relations::{Connection, Coproduct, Key, Order, Pullback};
 
 /// A declared identifier. The parser guarantees `[A-Za-z_][A-Za-z0-9_]*`
 /// (`invalid_ident` otherwise) — the type carries no validity re-check.
@@ -118,9 +118,9 @@ impl Equation {
 /// status)`), and pullbacks in canonical order (sorted by `(apex, legs,
 /// cospan, status)`), so input file order never reaches the model. The
 /// key list is empty in every pre-1.3 document, the coproduct list in
-/// every pre-1.5 document, and the pullback list in every pre-1.6
-/// document; an empty list is omitted from canonical bytes (hash
-/// neutrality).
+/// every pre-1.5 document, the pullback list in every pre-1.6
+/// document, and the order list in every pre-1.8 document; an empty list
+/// is omitted from canonical bytes (hash neutrality).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Schema {
     pub objects: BTreeMap<Ident, ()>,
@@ -129,6 +129,13 @@ pub struct Schema {
     pub keys: Vec<Key>,
     pub coproducts: Vec<Coproduct>,
     pub pullbacks: Vec<Pullback>,
+    /// The declared row orders (additive `schema.orders`, format 1.8,
+    /// openspec change `add-declared-object-orders`): per object, a
+    /// predicate family inducing the preorder its closure arrow's
+    /// extensiveness and monotonicity verdicts run over. Absent in every
+    /// pre-1.8 document and omitted from canonical bytes when empty
+    /// (hash-neutral), so old fixtures keep loading and keep their hash.
+    pub orders: Vec<Order>,
     /// The declared storing column/table per arrow (additive
     /// `schema.stored`, ticket `catherine-kw9.3`): presentation metadata
     /// the CLI's granularity lint reads, absent in every pre-existing

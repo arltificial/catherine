@@ -64,7 +64,7 @@ fn coproducts_from_both_documents_are_enforced() {
         "each declaration is attributed to its declaring document"
     );
     assert_eq!(
-        glued.coproduct_sources[0].arrows,
+        glued.sources.coproduct_sources[0].arrows,
         vec!["a.ct.json".to_string(), "b.ct.json".to_string()],
         "the shared injection's declaring documents are attributed in order"
     );

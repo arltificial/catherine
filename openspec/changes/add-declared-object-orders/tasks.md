@@ -35,16 +35,16 @@ Meter: `just ci`, `ah check --run-tests`.
 
 ## 3. Galois connection is declarable
 
-- [ ] 3.1 RED: declared `f ⊣ g` with one implication violated over the
+- [x] 3.1 RED: declared `f ⊣ g` with one implication violated over the
       instance; each implication reports its own witness. **Conditional
       sub-task:** the triangle-law half requires `add-identity-arrows`
       to have landed; if it has not, skip 3.1b and leave the change
       merged with the Galois obligations only.
-- [ ] 3.1b RED (only when `add-identity-arrows` is landed): the induced
+- [x] 3.1b RED (only when `add-identity-arrows` is landed): the induced
       triangle laws are stated as equations and execute.
-- [ ] 3.2 GREEN: connection declaration + two obligations.
-- [ ] 3.3 Docs: `docs/USING.md` recipe "normalize without losing
+- [x] 3.2 GREEN: connection declaration + two obligations.
+- [x] 3.3 Docs: `docs/USING.md` recipe "normalize without losing
       information" and a note renaming the corpus's law set from
       adjunction to Galois/lens where the order is absent.
-- [ ] 3.4 Gap suite: flip the rows that cite the missing order as the
+- [x] 3.4 Gap suite: flip the rows that cite the missing order as the
       blocker, with the new fixtures as their executable cases.

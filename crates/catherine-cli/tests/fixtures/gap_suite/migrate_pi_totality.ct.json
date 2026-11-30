@@ -1,0 +1,30 @@
+{
+  "format_version": "1.1",
+  "schema": {
+    "objects": ["Ticket", "Test"],
+    "arrows": [
+      { "name": "of", "src": "Test", "tgt": "Ticket" },
+      { "name": "has_test", "src": "Ticket", "tgt": "Test" }
+    ],
+    "equations": []
+  },
+  "instance": {
+    "rows": { "Ticket": ["t0", "t1"], "Test": ["x0"] },
+    "tables": {
+      "of": { "x0": "t0" },
+      "has_test": { "t0": "x0", "t1": null }
+    }
+  },
+  "schema_map": {
+    "target_schema": {
+      "objects": ["Claim"],
+      "arrows": [
+        { "name": "of", "src": "Claim", "tgt": "Claim" },
+        { "name": "has_test", "src": "Claim", "tgt": "Claim" }
+      ],
+      "equations": []
+    },
+    "objects": { "Ticket": "Claim", "Test": "Claim" },
+    "arrows": { "of": ["of"], "has_test": ["has_test"] }
+  }
+}

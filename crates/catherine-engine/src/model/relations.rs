@@ -1,4 +1,3 @@
-//! Purpose: the declarative constraint relations over arrow tuples —
 //! keys (the mono side, format 1.3), coproducts (the colimit side,
 //! format 1.5), and pullbacks (the limit side, format 1.6). Split out of
 //! `model.rs` so the model module stays inside the repo's file-size gate.

@@ -1,0 +1,27 @@
+{
+  "format_version": "1.1",
+  "schema": {
+    "objects": ["P", "Q"],
+    "arrows": [
+      { "name": "w1", "src": "Q", "tgt": "P" },
+      { "name": "w2", "src": "Q", "tgt": "P" }
+    ],
+    "equations": []
+  },
+  "instance": {
+    "rows": { "P": ["p0", "p1"], "Q": ["q0", "q1"] },
+    "tables": {
+      "w1": { "q0": "p0", "q1": "p1" },
+      "w2": { "q0": "p1", "q1": "p0" }
+    }
+  },
+  "schema_map": {
+    "target_schema": {
+      "objects": ["M1", "M2"],
+      "arrows": [{ "name": "t", "src": "M2", "tgt": "M1" }],
+      "equations": []
+    },
+    "objects": { "P": "M1", "Q": "M2" },
+    "arrows": { "w1": ["t"], "w2": ["t"] }
+  }
+}
