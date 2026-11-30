@@ -98,7 +98,43 @@ pub(crate) struct MigrateRun<'a> {
 /// Execute `model_path`'s declared migration once and render. Returns
 /// the process exit code. `quiet` suppresses the human lost-data lines
 /// (never the exit decision, never errors, never the machine envelope).
-pub fn run_migrate(model_path: &str, ctx: &mut Ctx<'_, impl Write, impl Write>) -> i32 {
+///
+/// `direction` is the `--direction` spelling; an unknown value is the
+/// labeled `unknown_direction` error, never a guessed run.
+///
+/// With `--compose G H` the run verifies the composition law instead
+/// (catherine-aci): the model's map is `f`, `G`'s map is `g: B→C` and
+/// `H`'s map is the declared composite `h: A→C`; the first disagreement
+/// between the f-then-g pipeline and the one-hop `h` run is a violation
+/// naming the row and both composed values (exit 3), and a budget that
+/// expires is `unknown` with the exact scope explored — never clean.
+pub fn run_migrate(run: MigrateRun<'_>, ctx: &mut Ctx<'_, impl Write, impl Write>) -> i32 {
+    let MigrateRun {
+        model_path,
+        direction,
+        compose,
+        max_candidates,
+    } = run;
+    if let Some(paths) = compose {
+        let [g_path, h_path] = paths.as_slice() else {
+            return ctx.emit_error(&bad_compose_paths());
+        };
+        return run_compose([model_path, g_path, h_path], max_candidates, ctx);
+    }
+    let Some(parsed) = Direction::parse(direction) else {
+        return ctx.emit_error(&unknown_direction(direction));
+    };
+    run_reindex(model_path, parsed, ctx)
+}
+
+/// The single-direction migration: load, execute the direction's
+/// verdict, weaken, and render. `None` verdict = the no-schema-map
+/// refusal.
+fn run_reindex(
+    model_path: &str,
+    parsed: Direction,
+    ctx: &mut Ctx<'_, impl Write, impl Write>,
+) -> i32 {
     let model = match load_model(model_path) {
         Ok(model) => model,
         Err(labeled) => return ctx.emit_error(&labeled),
@@ -113,6 +149,117 @@ pub fn run_migrate(model_path: &str, ctx: &mut Ctx<'_, impl Write, impl Write>) 
         |warnings| render::migrate_envelope(&outcome, warnings),
     );
     migration_exit(&outcome.lost)
+}
+
+/// The composition-law run (catherine-aci): load the three documents,
+/// refuse a mapless one as its labeled error, refuse maps that do not
+/// meet as a labeled mismatch, and render the verdict. A violation is
+/// exit 3 (the finding class naming a row and both values); agree and
+/// unknown are exit 0 — a completed bounded run, never a silent pass.
+fn run_compose(
+    paths: [&str; 3],
+    max_candidates: usize,
+    ctx: &mut Ctx<'_, impl Write, impl Write>,
+) -> i32 {
+    let first = match compose_document(paths[0], ctx) {
+        Ok(model) => model,
+        Err(code) => return code,
+    };
+    let second = match compose_document(paths[1], ctx) {
+        Ok(model) => model,
+        Err(code) => return code,
+    };
+    let composite = match compose_document(paths[2], ctx) {
+        Ok(model) => model,
+        Err(code) => return code,
+    };
+    let outcome = match migrate::compose(&first, &second, &composite, max_candidates) {
+        Ok(outcome) => outcome,
+        Err(mismatch) => return ctx.emit_error(&schema_mismatch(&mismatch)),
+    };
+    emit_outcome(ctx, render::render_compose(&outcome), |_| {
+        render::compose_envelope(&outcome)
+    });
+    compose_exit(&outcome)
+}
+
+/// Load one `--compose` document: a read/parse failure is its labeled
+/// error, and a document without a `schema_map` is the `no_schema_map`
+/// refusal (the fail-open-seam rule). `Err` carries the decided exit.
+fn compose_document(path: &str, ctx: &mut Ctx<'_, impl Write, impl Write>) -> Result<Model, i32> {
+    let model = match load_model(path) {
+        Ok(model) => model,
+        Err(labeled) => return Err(ctx.emit_error(&labeled)),
+    };
+    if model.schema_map.is_none() {
+        return Err(ctx.emit_error(&no_schema_map(path)));
+    }
+    Ok(model)
+}
+
+/// The migration tail's one render path: run-level warnings to stderr in
+/// human mode, the machine envelope under `--json`, the human lines
+/// otherwise (quiet suppresses them only). The envelope is built lazily
+/// so the warnings channel is consumed exactly where the human run does.
+fn emit_outcome<D: serde::Serialize, F>(
+    ctx: &mut Ctx<'_, impl Write, impl Write>,
+    human_lines: Vec<String>,
+    envelope: F,
+) where
+    F: FnOnce(Vec<genesis::envelope::Warning>) -> genesis::envelope::Envelope<D>,
+{
+    ctx.print_warnings();
+    if ctx.json {
+        let warnings = ctx.take_warnings();
+        let envelope = envelope(warnings);
+        write_envelope(&envelope, ctx.stdout, ctx.stderr, "migrate");
+    } else if !ctx.quiet {
+        for line in human_lines {
+            let _ = writeln!(ctx.stdout, "{line}");
+        }
+    }
+}
+
+/// The composition-law exit decision: the violation is the finding
+/// class naming a row and both composed values (3); agree and unknown
+/// are completed bounded runs (0) — unknown is never re-reported as
+/// clean.
+fn compose_exit(outcome: &migrate::ComposeOutcome) -> i32 {
+    match outcome {
+        // The table's violation numeral: a violation is the
+        // highest-severity class, naming the row and both values.
+        migrate::ComposeOutcome::Violation(_) => 3,
+        migrate::ComposeOutcome::Agree | migrate::ComposeOutcome::Unknown { .. } => 0,
+    }
+}
+
+/// `--compose` needs exactly two documents (the `g` map and the `h`
+/// composite); any other count is a labeled usage error.
+fn bad_compose_paths() -> LabeledError {
+    LabeledError {
+        code: "bad_argument".to_string(),
+        line: None,
+        column: None,
+        message:
+            "`--compose` takes exactly two documents: the `g` map and the declared composite `h`"
+                .to_string(),
+        hint: "use `--compose G_DOCUMENT H_DOCUMENT` after the model carrying `f`",
+    }
+}
+
+/// The three maps do not meet, so the law cannot be checked: labeled,
+/// never a guessed comparison.
+fn schema_mismatch(mismatch: &migrate::ComposeSchemaMismatch) -> LabeledError {
+    LabeledError {
+        code: "compose_schema_mismatch".to_string(),
+        line: None,
+        column: None,
+        message: format!(
+            "the three maps do not meet: expected {}, found {} — the composition law needs `g` over `f`'s target and `h` over `f`'s source into `g`'s target",
+            mismatch.expected, mismatch.found
+        ),
+        hint: "point `--compose` at the `g` document (its schema is f's target) and the `h` document (f's source schema, g's target schema)",
+    }
 }
 
 /// The migration exit decision: lost data is a finding-bearing run —

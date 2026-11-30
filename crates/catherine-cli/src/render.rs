@@ -59,6 +59,7 @@ pub use crate::render::envelope::{
     FindingsData, SourcedFinding, SourcedFindingsData,
 };
 pub use crate::render::errors::LabeledError;
+pub(crate) use crate::render::migrate::lost_line;
 #[allow(unused_imports)] // pub surface kept stable at `render::`
 pub use crate::render::migrate::{
     compose_envelope, migrate_envelope, render_compose, render_migrate, ComposeData, MigrateData,

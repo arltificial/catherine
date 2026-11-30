@@ -278,19 +278,8 @@ fn column_order_is_presentation_but_rule_order_is_identity() {
     );
 }
 
-#[test]
-fn the_additive_minor_gate_knows_1_7() {
-    let too_new = doc(VALID).replace("\"format_version\": \"1.2\"", "\"format_version\": \"1.8\"");
-    let ParseError::Semantic(semantic) = insist_err(parse(&too_new), "1.8 is unknown") else {
-        panic!("an unknown minor is a labeled rejection");
-    };
-    assert_eq!(semantic.code, ErrorCode::UnsupportedVersion);
-    assert!(
-        semantic.message.contains("known version is 1.7"),
-        "the gate names the known version: {}",
-        semantic.message
-    );
-}
+#[path = "rule_lens/version.rs"]
+mod version;
 
 #[test]
 fn malformed_presentations_are_rejected_with_labeled_codes() {

@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 mod transport;
-use transport::{build_instance, build_row_map, lost_cells_of, Placement, Report};
+use transport::{build_instance, build_row_map, lost_cells_of, target_side_losses, Report, Side};
 
 mod compose;
 pub use compose::{compose, ComposeDisagreement, ComposeOutcome, ComposeSchemaMismatch};
@@ -348,4 +348,3 @@ pub fn round_trip(
     };
     collapse_proof(scan)
 }
-

@@ -184,13 +184,13 @@ fn known_minor_is_1_7_and_1_8_is_rejected() {
     );
     text = text.replace("\"1.3\"", "\"1.7\"");
     assert_eq!(parsed(&text).format_version.minor, 7);
-    let too_new = text.replace("\"1.7\"", "\"1.8\"");
+    let too_new = text.replace("\"1.7\"", "\"1.10\"");
     let Err(ParseError::Semantic(error)) = parse(&too_new) else {
         panic!("an unknown minor is accepted")
     };
     assert_eq!(error.code, ErrorCode::UnsupportedVersion);
     assert!(
-        error.message.contains("known version is 1.7"),
+        error.message.contains("known version is 1.9"),
         "the message states the cap: {}",
         error.message
     );

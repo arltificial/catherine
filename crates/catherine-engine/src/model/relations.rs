@@ -16,6 +16,82 @@
 
 use super::{ConstraintStatus, Ident};
 
+/// A declared row order (format 1.8, openspec change
+/// `add-declared-object-orders`): a preorder on `object`'s rows induced
+/// by a family of subobject predicates
+/// `x ≤ y  ⟺  ∀ i. Pᵢ(x) ⟹ Pᵢ(y)` (design Decision 1), beside the
+/// endomorphism `closure` whose closure laws (idempotence as an ordinary
+/// equation; extensiveness and monotonicity over the declared family)
+/// `check` executes. Each predicate is an arrow-agreement subobject: a
+/// non-empty, duplicate-free list of declared arrows sourced at `object`
+/// and sharing a target; `P(x)` holds exactly when all the member's
+/// cells at `x` are resolved and equal. The parser guarantees every
+/// list's shape, so the type carries no validity re-check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Order {
+    /// The object the preorder ranges over.
+    pub object: Ident,
+    /// The endomorphism whose closure laws are executed over the order.
+    pub closure: Ident,
+    /// The predicate family, each member in declared arrow order (the
+    /// family's index is the predicate's identity).
+    pub predicates: Vec<Vec<Ident>>,
+    /// Accepted orders are executed constraints; proposed ones are
+    /// questions (the equation, key, coproduct, and pullback status
+    /// rule, verbatim).
+    pub status: ConstraintStatus,
+    /// The declared Galois connection `f ⊣ g` to an ordered peer
+    /// (additive 1.9); absent in every pre-connection document and
+    /// omitted from canonical bytes when `None` (hash-neutral).
+    pub connection: Option<Connection>,
+}
+
+/// A declared Galois connection (format 1.9, openspec change
+/// `add-declared-object-orders` tasks 3.1-3.2): `f ⊣ g` between the
+/// declaring order's object and an ordered peer — `f: A→B`, `g: B→A` —
+/// whose implications `f(a) ≤_B b ⟺ a ≤_A g(b)` `check` executes one
+/// implication at a time, each with its own witness (design Decision 4).
+/// The parser guarantees both arrows declared and correctly typed and
+/// that the peer carries its own order entry, so the type carries no
+/// validity re-check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Connection {
+    /// The peer object `B` the connection runs to (its own
+    /// `schema.orders` entry supplies `≤_B`).
+    pub peer: Ident,
+    /// The left adjoint `f: A→B`.
+    pub f: Ident,
+    /// The right adjoint `g: B→A`.
+    pub g: Ident,
+}
+
+/// The borrowed `Order` fields the canonical sort key reads: object,
+/// closure, predicate families, the optional connection triple, status.
+pub type OrderSortKey<'a> = (
+    &'a Ident,
+    &'a Ident,
+    &'a Vec<Vec<Ident>>,
+    Option<(&'a Ident, &'a Ident, &'a Ident)>,
+    &'static str,
+);
+
+impl Order {
+    /// The canonical sort key —
+    /// `(object, closure, predicates, connection, status)`. Order list
+    /// position in the input file is presentation (design
+    /// Decision 4): the parser stores orders sorted by this key and the
+    /// serializer emits them in the same order defensively.
+    pub fn sort_key(&self) -> OrderSortKey<'_> {
+        (
+            &self.object,
+            &self.closure,
+            &self.predicates,
+            self.connection.as_ref().map(|c| (&c.peer, &c.f, &c.g)),
+            self.status.as_str(),
+        )
+    }
+}
+
 /// A declarative key: injectivity of an object's arrow-value tuple over
 /// that object's rows (format 1.3, `add-declarative-keys`). The arrows
 /// are generating morphisms sourced at `object`; the parser guarantees

@@ -178,3 +178,74 @@ fn vacuity_fix(zero: &probe::CheckRun) -> Observation {
     );
     Observation::Cleared
 }
+
+/// The fixed signature for the Σ/Π/composition gap: the migration
+/// surface now ships the union and the product with their own finding
+/// kinds, and the composition law is executable behind `--compose` —
+/// the divergent two-hop is a violation (exit 3) naming the row and
+/// both values, the agreeing pipeline is clean, and Π's empty-fiber
+/// invention is its own finding (exit 8). Any other outcome panics.
+pub(super) fn sigma_pi_composition_absence() -> Observation {
+    // Π: the empty-fiber fixture reports the invented default row.
+    let empty = probe::fixture("migrate_pi_empty.ct.json");
+    let out = common::run(&["migrate", &empty, "--direction", "pi", "--json"]);
+    assert_eq!(common::code(&out), 8, "the invented row is lost data");
+    let value = envelope(&out, "migrate_pi_empty");
+    let lost = value["data"]["lost"].as_array().expect("lost array");
+    assert_eq!(
+        lost[0]["kind"], "invented_default_row",
+        "Π's invention is its own finding kind"
+    );
+    assert_eq!(lost[0]["witness"]["object"], "Config");
+    assert_eq!(lost[0]["witness"]["row"], 2);
+
+    // Π: the fully-witnessed fixture invents nothing.
+    let witnessed = probe::fixture("migrate_pi_witnessed.ct.json");
+    let out = common::run(&["migrate", &witnessed, "--direction", "pi", "--json"]);
+    assert_eq!(common::code(&out), 0, "a fully-witnessed product is clean");
+    let value = envelope(&out, "migrate_pi_witnessed");
+    let lost = value["data"]["lost"].as_array().expect("lost array");
+    assert!(
+        lost.is_empty(),
+        "no invented default row over non-empty fibers"
+    );
+
+    // The composition law: the divergent two-hop is a violation.
+    let first = probe::fixture("migrate_compose_divergent_f.ct.json");
+    let second = probe::fixture("migrate_compose_g.ct.json");
+    let composite = probe::fixture("migrate_compose_divergent_h.ct.json");
+    let out = common::run(&[
+        "migrate",
+        &first,
+        "--compose",
+        &second,
+        &composite,
+        "--json",
+    ]);
+    assert_eq!(common::code(&out), 3, "a divergent two-hop is a violation");
+    let value = envelope(&out, "compose_divergent");
+    assert_eq!(value["data"]["outcome"], "violation");
+    let d = &value["data"]["disagreement"];
+    assert_eq!(d["arrow"], "r");
+    assert_eq!(d["row"], 0);
+    assert!(
+        d["one_hop"].is_object() && d["two_hop"].is_object(),
+        "both values named"
+    );
+
+    // The composition law: the agreeing pipeline is clean.
+    let first = probe::fixture("migrate_compose_agreeing_f.ct.json");
+    let composite = probe::fixture("migrate_compose_agreeing_h.ct.json");
+    let out = common::run(&[
+        "migrate",
+        &first,
+        "--compose",
+        &second,
+        &composite,
+        "--json",
+    ]);
+    assert_eq!(common::code(&out), 0, "an agreeing pipeline is clean");
+    let value = envelope(&out, "compose_agreeing");
+    assert_eq!(value["data"]["outcome"], "agree");
+    Observation::Cleared
+}

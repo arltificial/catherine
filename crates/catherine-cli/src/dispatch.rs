@@ -33,7 +33,6 @@ pub(crate) fn dispatch_command(
         C::Merge { left, right } => merge_command(left, right, ctx),
         C::Diff { .. } => diff_command(command, ctx),
         C::Query { .. } => query_command(command, ctx),
-        C::Migrate { model } => migrate_command(model, ctx),
         C::Migrate { .. } => migrate_command(command, ctx),
         C::Rules { .. } => rules_command(command, ctx),
         C::Pattern { .. } => pattern::command(command, ctx),
@@ -244,9 +243,28 @@ fn check_command<O: Write, E: Write>(
     run::run(surface, models, ctx)
 }
 
-/// Forward [`migrate::run_migrate`] on the shared execution path.
-fn migrate_command<O: Write, E: Write>(model: &str, ctx: &mut Ctx<'_, O, E>) -> i32 {
-    migrate::run_migrate(model, ctx)
+/// Forward [`migrate::run_migrate`] on the shared execution path. The arm
+/// above binds no fields, so `dispatch_command` stays inside the
+/// function-line cap; this helper re-destructures `Commands::Migrate`.
+fn migrate_command<O: Write, E: Write>(command: &cli::Commands, ctx: &mut Ctx<'_, O, E>) -> i32 {
+    let cli::Commands::Migrate {
+        model,
+        direction,
+        compose,
+        max_candidates,
+    } = command
+    else {
+        unreachable!("dispatch routes only Commands::Migrate here");
+    };
+    migrate::run_migrate(
+        migrate::MigrateRun {
+            model_path: model,
+            direction,
+            compose: compose.clone(),
+            max_candidates: *max_candidates,
+        },
+        ctx,
+    )
 }
 
 /// Forward [`rules::run_rules`] on the shared execution path. The arm

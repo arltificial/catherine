@@ -107,7 +107,13 @@ pub fn check_with_scope(
             let _ = key;
             render_compact(&compiled, label, &compact)
         })
-        .collect();
+        .collect::<Vec<_>>();
+    // The order family's verdicts run beside the engine's (concrete
+    // rows and predicate arrows, not interned ids); the merged walk
+    // is re-sorted under the taxonomy's total order, so repeated
+    // checks of the same model still serialize byte-identically.
+    findings.extend(order_findings(schema, instance));
+    findings.sort();
     (findings, scope)
 }
 
@@ -121,7 +127,11 @@ pub fn check(schema: &Schema, instance: &TypedInstance) -> Vec<Finding> {
 /// applicable constraints across the four families; the summed row
 /// spaces; and the accepted equations whose domain table is empty (the
 /// walk skips them — the vacuity the third key names).
-fn execution_scope(compiled: &EngineSchema, typed: &EngineTyped) -> ExecutionScope {
+fn execution_scope(
+    compiled: &EngineSchema,
+    typed: &EngineTyped,
+    schema: &Schema,
+) -> ExecutionScope {
     let row = |nid: usize| typed.row_counts[nid].unwrap_or(0);
     let equations = compiled
         .equations

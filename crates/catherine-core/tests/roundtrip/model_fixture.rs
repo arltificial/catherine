@@ -153,6 +153,7 @@ fn build_model(drawn: &Drawn<'_>) -> Model {
             keys: Vec::new(),
             coproducts: Vec::new(),
             pullbacks: Vec::new(),
+            orders: Vec::new(),
             stored: BTreeMap::new(),
         },
         instance: Instance { rows, values },

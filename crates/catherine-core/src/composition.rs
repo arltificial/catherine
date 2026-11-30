@@ -32,7 +32,9 @@
 //! kernel's existing checks.
 
 use crate::error::ParseError;
-use crate::model::{Arrow, Equation, Ident, Instance, Model, Schema};
+use crate::model::{
+    Arrow, Coproduct, Equation, Ident, Instance, Key, Model, Order, Pullback, Schema,
+};
 use crate::parse::{parse_deferred, PendingEquations, RowNames};
 use std::collections::BTreeMap;
 
@@ -282,13 +284,23 @@ struct SchemaParts {
     arrow_sources: BTreeMap<Ident, Vec<String>>,
 }
 
-/// Glue the documents by declared name. A singleton glue is the identity on
-/// its model — every dense id remaps to itself and the merged arrow set is
-/// the document's own — so one resolver and one set of merge rules serve one
-/// document or many.
-pub fn glue(documents: &[Document]) -> Result<Glued, CompositionError> {
-    let parts = merge::merge_schema(documents)?;
-    let instance = instance::merge_instance(documents, &parts)?;
+/// The declarations resolved over the merged arrows: the five structural
+/// lists and their per-declaration attribution side tables.
+struct Declarations {
+    equations: Vec<Equation>,
+    keys: Vec<Key>,
+    coproducts: Vec<Coproduct>,
+    pullbacks: Vec<Pullback>,
+    orders: Vec<Order>,
+    sources: Sources,
+}
+
+/// The schema and instance sections' checks delegated to the resolve
+/// passes, gathered so `glue` stays inside the function-size gate.
+fn merge_declarations(
+    parts: &SchemaParts,
+    documents: &[Document],
+) -> Result<Declarations, CompositionError> {
     let (equations, equation_sources) =
         resolve::merge_equations(documents, &parts.arrows, &parts.arrow_sources)?;
     let (keys, key_sources) = resolve::merge_keys(documents, &parts.arrow_sources);

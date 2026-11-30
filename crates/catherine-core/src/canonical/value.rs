@@ -22,7 +22,16 @@ pub fn serialize(model: &Model) -> String {
 /// The model as a JSON value in canonical shape: sorted enumerations,
 /// dense per-object row names, total per-arrow tables.
 pub fn canonical_value(model: &Model) -> Value {
-    let mut sections: Vec<(&str, Value)> = vec![
+    obj_vec(
+        base_sections(model)
+            .chain(additive_sections(model))
+            .collect(),
+    )
+}
+
+/// The always-present top-level sections, in document order.
+fn base_sections(model: &Model) -> impl Iterator<Item = (&'static str, Value)> {
+    [
         (
             "format_version",
             string(&format!(
@@ -93,6 +102,52 @@ fn schema_section(schema: &Schema) -> Value {
     // Additive `schema.stored` (ticket `catherine-kw9.3`); omitted when empty.
     .chain(stored_entry(schema));
     obj_vec(entries.collect())
+}
+
+/// The additive `schema.orders` entry (omitted when empty —
+/// hash-neutral, the keys/coproducts/pullbacks discipline).
+fn order_entries(schema: &Schema) -> Option<(&'static str, Value)> {
+    (!schema.orders.is_empty()).then(|| {
+        let orders = sorted(&schema.orders, |a, b| a.sort_key().cmp(&b.sort_key()));
+        (
+            "orders",
+            Value::Array(orders.iter().map(|order| order_value(order)).collect()),
+        )
+    })
+}
+
+/// One canonical order entry: the object, the closure endomorphism, the
+/// predicate family in declared member order (each member's arrows in
+/// declared order), the optional Galois connection (omitted when absent
+/// — hash-neutral), and the constraint status.
+fn order_value(order: &Order) -> Value {
+    let connection = order.connection.as_ref().map(|connection| {
+        (
+            "connection",
+            obj([
+                ("peer", string(&connection.peer.0)),
+                ("f", string(&connection.f.0)),
+                ("g", string(&connection.g.0)),
+            ]),
+        )
+    });
+    let fields = [
+        Some(("object", string(&order.object.0))),
+        Some(("closure", string(&order.closure.0))),
+        Some((
+            "predicates",
+            Value::Array(
+                order
+                    .predicates
+                    .iter()
+                    .map(|member| Value::Array(member.iter().map(|a| string(&a.0)).collect()))
+                    .collect(),
+            ),
+        )),
+        connection,
+        Some(("status", string(order.status.as_str()))),
+    ];
+    obj_vec(fields.into_iter().flatten().collect())
 }
 
 /// The canonical key, coproduct, and pullback entries (omitted when

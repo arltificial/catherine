@@ -10,27 +10,27 @@ Meter: `just ci`, `ah check --run-tests`.
 
 ## 1. Declared orders parse and are inert until used
 
-- [ ] 1.1 RED: `schema.orders` section parses (object declared, subobject
+- [x] 1.1 RED: `schema.orders` section parses (object declared, subobject
       predicate or arrow-set well-typed); a malformed entry is a labeled
       error at its node; a document without the section is byte-identical
       and hash-neutral (golden pin).
-- [ ] 1.2 GREEN: parse + build; canonical writer emits the section only
+- [x] 1.2 GREEN: parse + build; canonical writer emits the section only
       when declared.
-- [ ] 1.3 Refactor: share the predicate/arrow-set validation with `keys`
+- [x] 1.3 Refactor: share the predicate/arrow-set validation with `keys`
       and `pullbacks` rather than a third copy.
 
 ## 2. Extensiveness and monotonicity are executable
 
-- [ ] 2.1 RED: a fixture with a **non-closed** row whose closure loses a
+- [x] 2.1 RED: a fixture with a **non-closed** row whose closure loses a
       predicated property fails extensiveness naming the row and the
       lost predicate; a closure that maps a ≤ b to an unordered pair
       fails monotonicity naming the pair; a lawful closure exits 0; and
       a closure that merely keeps an already-closed set closed but is
       not extensive is still caught (the guard against the weaker
       preservation reading).
-- [ ] 2.2 GREEN: both verdicts in the checks lane; witnesses per
+- [x] 2.2 GREEN: both verdicts in the checks lane; witnesses per
       Decision 3.
-- [ ] 2.3 Refactor: one closure-verdict function reused by the
+- [x] 2.3 Refactor: one closure-verdict function reused by the
       corpus fixtures (`closures.ct.json` in `charly/eco-views`).
 
 ## 3. Galois connection is declarable

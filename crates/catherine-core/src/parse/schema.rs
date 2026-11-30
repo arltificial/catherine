@@ -110,8 +110,12 @@ pub(super) struct RawInstance {
 /// empty is hash-neutral);
 /// 7 = identity equation paths (add-identity-arrows; an equation side may
 /// be the empty path — the explicit identity; absent usage is
-/// hash-neutral).
-const KNOWN_MINOR: u64 = 7;
+/// hash-neutral);
+/// 8 = the `schema.orders` section (add-declared-object-orders; absent
+/// or empty is hash-neutral);
+/// 9 = the orders' `connection` field (add-declared-object-orders
+/// tasks 3.1-3.2, the Galois connection; absent is hash-neutral).
+const KNOWN_MINOR: u64 = 9;
 
 /// The version gate: `MAJOR.MINOR`, present, well-formed, known major, minor within `KNOWN_MINOR`.
 pub(super) fn check_version(

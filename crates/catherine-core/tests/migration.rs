@@ -8,7 +8,7 @@
 
 use catherine_core::findings::EpistemicLabel;
 use catherine_core::migrate::{
-    lost_data, reindex, round_trip, MigrationFinding, MigrationFindingKind,
+    lost_data, pi, reindex, round_trip, MigrationFinding, MigrationFindingKind,
 };
 use catherine_core::model::{Ident, Model, Path, RowId, Schema, SchemaMap};
 use catherine_core::parse::parse;

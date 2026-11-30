@@ -164,3 +164,45 @@ fn assert_pullback_commutes_witness(found: &[Value]) {
         "the commutes witness names two unequal composed values: {witness}"
     );
 }
+
+/// The claimed signature: `error[unknown_field]` — `connection` was no
+/// field any format version defined, so a Galois connection could not be
+/// declared at all. The fixed signature is the one-sided verdict:
+/// exactly one executed violation whose witness carries
+/// `implication: "forward"` naming the offending pair and both sides'
+/// images, and no converse finding — the two implications are checked
+/// separately, each with its own witness (add-declared-object-orders
+/// design Decision 4).
+pub(super) fn galois_connection_absence() -> Observation {
+    let run = check_run("galois_connection.ct.json");
+    if let probe::CheckRun::Labeled(text) = &run {
+        assert_diagnostic_names!("galois-connection-absence", text, &["unknown_field"]);
+        return Observation::Limitation;
+    }
+    let found = run.findings().unwrap_or_else(|| {
+        panic!(
+            "galois-connection-absence: the connection must execute, got {}",
+            run.text()
+        )
+    });
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one finding for the one-sided failure, got {}",
+        run.text()
+    );
+    assert_eq!(found[0]["kind"], "violation", "{}", run.text());
+    assert_eq!(found[0]["label"], "executed");
+    let witness = &found[0]["witness"];
+    assert_eq!(
+        witness["implication"], "forward",
+        "the forward implication is the failing one: {witness}"
+    );
+    assert_eq!(witness["f"], "f");
+    assert_eq!(witness["g"], "g");
+    assert_eq!(witness["a"], 0, "the offending row a0 of A");
+    assert_eq!(witness["b"], 1, "the offending row b1 of B");
+    assert_eq!(witness["f_a"], 0, "the image f(a0) = b0");
+    assert_eq!(witness["g_b"], 1, "the image g(b1) = a1");
+    Observation::Cleared
+}

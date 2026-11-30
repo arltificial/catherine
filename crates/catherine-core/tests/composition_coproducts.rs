@@ -56,6 +56,7 @@ fn coproducts_from_both_documents_are_enforced() {
     );
     assert_eq!(
         glued
+            .sources
             .coproduct_sources
             .iter()
             .map(|source| source.declaring.as_str())

@@ -142,6 +142,7 @@ fn cycle_model(n: usize) -> Model {
             keys: Vec::new(),
             coproducts: Vec::new(),
             pullbacks: Vec::new(),
+            orders: Vec::new(),
             stored: BTreeMap::new(),
         },
         instance: Instance {
@@ -174,6 +175,7 @@ fn involution_model(n: usize) -> Model {
             keys: Vec::new(),
             coproducts: Vec::new(),
             pullbacks: Vec::new(),
+            orders: Vec::new(),
             stored: BTreeMap::new(),
         },
         instance: Instance {
@@ -204,6 +206,7 @@ fn twins_model(n: usize) -> Model {
             keys: Vec::new(),
             coproducts: Vec::new(),
             pullbacks: Vec::new(),
+            orders: Vec::new(),
             stored: BTreeMap::new(),
         },
         instance: Instance {
@@ -233,6 +236,7 @@ fn collapse_model(n: usize) -> Model {
             keys: Vec::new(),
             coproducts: Vec::new(),
             pullbacks: Vec::new(),
+            orders: Vec::new(),
             stored: BTreeMap::new(),
         },
         instance: Instance {

@@ -17,7 +17,8 @@
 //! parse stores them.
 
 use super::{
-    CompositionError, CoproductSource, Document, EquationSource, KeySource, PullbackSource,
+    CompositionError, CoproductSource, Document, EquationSource, KeySource, OrderSource,
+    PullbackSource,
 };
 use crate::model::{Arrow, Coproduct, Equation, Ident, Key, Order, Path, Pullback};
 use std::collections::BTreeMap;
@@ -166,6 +167,35 @@ pub(super) fn merge_pullbacks(
                         PullbackSource {
                             declaring: doc.name.clone(),
                             arrows,
+                        },
+                    )
+                })
+            })
+            .collect(),
+        |a, b| a.sort_key().cmp(&b.sort_key()),
+    );
+    pairs.into_iter().unzip()
+}
+
+/// Orders are never merged away: every declaration is kept in canonical
+/// order and attributed to its declaring document (the keys rule,
+/// reused verbatim; the predicate family's members are flattened for
+/// the arrow attribution).
+pub(super) fn merge_orders(
+    documents: &[Document],
+    arrow_sources: &BTreeMap<Ident, Vec<String>>,
+) -> (Vec<Order>, Vec<OrderSource>) {
+    let pairs = sorted(
+        documents
+            .iter()
+            .flat_map(|doc| {
+                doc.model.schema.orders.iter().map(move |order| {
+                    let arrows = Path(order.predicates.iter().flatten().cloned().collect());
+                    (
+                        order.clone(),
+                        OrderSource {
+                            declaring: doc.name.clone(),
+                            arrows: path_sources(&arrows, arrow_sources),
                         },
                     )
                 })

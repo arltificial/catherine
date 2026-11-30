@@ -170,6 +170,16 @@ fn violation_sources(witness: &ViolationWitness, glued: &Glued) -> Option<Vec<St
     }
 }
 
+/// The documents behind one arrow, deduplicated.
+fn arrow_docs(glued: &Glued, arrow: &Ident) -> Option<Vec<String>> {
+    glued.arrow_sources.get(arrow).map(|sources| dedup(sources))
+}
+
+/// An order's declaring document plus the documents behind its arrows.
+fn order_docs(source: &catherine_core::composition::OrderSource) -> Vec<String> {
+    declaration_docs(&source.declaring, &source.arrows)
+}
+
 /// An equation's declaring document plus the documents behind each path.
 fn equation_docs(source: &catherine_core::composition::EquationSource) -> Vec<String> {
     let combined: Vec<&String> = std::iter::once(&source.declaring)

@@ -245,8 +245,8 @@ fn absent_coproducts_are_hash_neutral() {
     );
 }
 
-/// Scenario "Current major parses": 1.5 known; 1.8 rejected at cap 1.7
-/// (the add-identity-arrows bump; no per-feature version floor applies).
+/// Scenario "Current major parses": 1.5 known; 1.10 rejected at cap 1.9
+/// (the add-declared-object-orders bump; no per-feature version floor applies).
 #[test]
 fn current_major_parses_a_1_5_document() {
     let text = fill(DOC, (&section(ACCEPTED), EMPTY_ROWS, "", ""));
@@ -255,13 +255,16 @@ fn current_major_parses_a_1_5_document() {
     };
     assert_eq!(model.format_version.minor, 5);
 
-    let too_new = text.replace("\"format_version\": \"1.5\"", "\"format_version\": \"1.8\"");
+    let too_new = text.replace(
+        "\"format_version\": \"1.5\"",
+        "\"format_version\": \"1.10\"",
+    );
     let Err(ParseError::Semantic(error)) = parse(&too_new) else {
         panic!("an unknown minor is accepted")
     };
     assert_eq!(error.code, ErrorCode::UnsupportedVersion);
     assert_eq!((error.line, error.column), (2, 21));
-    assert!(error.message.contains("known version is 1.7"), "{error}");
+    assert!(error.message.contains("known version is 1.9"), "{error}");
 }
 
 /// Parse -> build -> check over the check template.
