@@ -125,7 +125,10 @@ fn check_values_syntax(values: &[String]) -> Result<(), LabeledError> {
 
 /// Emit a labeled error on stderr and return the given exit code (2 for the
 /// usage class, which the shared [`Ctx::emit_error`] fixed at 1).
-fn emit_usage_error(labeled: &LabeledError, ctx: &mut Ctx<'_, impl Write, impl Write>) -> i32 {
+pub(crate) fn emit_usage_error(
+    labeled: &LabeledError,
+    ctx: &mut Ctx<'_, impl Write, impl Write>,
+) -> i32 {
     if ctx.json {
         let warnings = ctx.take_warnings();
         let envelope = error_envelope(labeled, warnings);

@@ -300,6 +300,25 @@ pub enum Commands {
         #[arg(long = "action", value_name = "ARROW")]
         action: Option<String>,
     },
+    /// Read-only structure view: parse and build the document, derive
+    /// the `diagram` capability's projection (rails with row counts,
+    /// wires, the island partition, absence annotations, the equation
+    /// legend), and render one text view — never execute checks, emit
+    /// findings, or mutate state: a render is never a finding, and a
+    /// completed render exits 0 regardless of what `check` would
+    /// report. `--json` emits the envelope carrying the projection
+    /// itself; `--format` combined with `--json` is a labeled usage
+    /// error (exit 2).
+    #[command(after_help = EXIT_CODE_TABLE)]
+    Diagram {
+        /// Path to the .ct.json model document.
+        model: String,
+        /// Which text view to render: `dot` (the default, the
+        /// rendering source of truth), `mermaid`, or `edges` (the
+        /// parseable projection rows).
+        #[arg(long = "format", value_name = "FORMAT")]
+        format: Option<String>,
+    },
     /// Pattern lens: list the registered design-pattern lenses or run
     /// exactly one over the document. Findings reuse the existing
     /// taxonomy and exit at the minimum present class code; a bounded

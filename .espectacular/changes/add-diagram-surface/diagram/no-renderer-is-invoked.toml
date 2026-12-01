@@ -6,4 +6,6 @@ superseded_by = ""
 authored_with = "0.12.0"
 
 [tests]
-cargo = []
+cargo = [
+    { flags = "corpus_renders_deterministically" },
+]

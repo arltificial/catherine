@@ -22,6 +22,7 @@ mod args;
 mod cli;
 mod composition;
 mod config;
+mod diagram;
 mod diff;
 mod dispatch;
 mod granularity;
@@ -67,6 +68,7 @@ fn did_you_mean(err: &clap::error::Error) -> Option<String> {
             "migrate".to_string(),
             "rules".to_string(),
             "pattern".to_string(),
+            "diagram".to_string(),
         ],
     );
     SuggestionEngine::new()

@@ -263,6 +263,39 @@ source and its target is `g`'s (`compose_schema_mismatch` otherwise).
 Probe: `crates/catherine-cli/tests/cli_migrate/compose.rs` against the
 `gap_suite/migrate_compose_*` fixtures.
 
+### Recipe I — see a model's shape (`diagram`)
+
+`catherine diagram <model.ct.json>` renders the computed structure of a
+document: every declared object as a rail annotated with its instance
+row count, every declared arrow as a wire between its rails, each
+accepted equation as an identified `lhs = rhs` legend row, and the
+island partition — clusters of objects no declared populated wire
+connects. Nothing is ever silently clean: an object with 0 rows whose
+accepted equations still name it renders empty-and-armed; a
+disconnected region carries a missing-wire absence annotation. Absence
+rides along in every view as labeled note nodes or annotation rows.
+
+Four views of the same projection, selected by `--format` (default
+`dot`, the rendering source of truth):
+
+```console
+$ catherine diagram billing.ct.json                 # dot (default)
+$ catherine diagram billing.ct.json --format mermaid
+$ catherine diagram billing.ct.json --format edges  # parseable TSV rows
+$ catherine diagram billing.ct.json --json          # the projection envelope
+```
+
+`--json` emits the standard envelope carrying the projection itself
+(rails with row counts, wires, islands, absence annotations, the
+legend) — never a rendered text view, so `--format` combined with
+`--json` is a labeled usage error (exit 2). The command is read-only
+and never executes checks: a completed render exits 0 even for a
+document that would violate under `check`, a parse or build refusal
+keeps the shared labeled error (exit 1), and the same document always
+renders byte-identically. Rendering stays external — the output is
+plain text from templates alone; no renderer is invoked, nothing is
+drawn for you.
+
 ## For humans
 
 - **Review models like code.** `.ct.json` files live in the repo; they diff

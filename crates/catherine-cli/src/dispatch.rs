@@ -13,7 +13,7 @@ use genesis::envelope::Warning;
 use std::io::Write;
 
 use crate::composition;
-use crate::{agree, cli, diff, migrate, naturality, pattern, rules, run, runners};
+use crate::{agree, cli, diagram, diff, migrate, naturality, pattern, rules, run, runners};
 
 /// The command match: one arm per surface, each on the shared path.
 pub(crate) fn dispatch_command(
@@ -36,6 +36,7 @@ pub(crate) fn dispatch_command(
         C::Migrate { .. } => migrate_command(command, ctx),
         C::Rules { .. } => rules_command(command, ctx),
         C::Pattern { .. } => pattern::command(command, ctx),
+        C::Diagram { .. } => diagram::command(command, ctx),
     }
 }
 

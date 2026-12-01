@@ -52,6 +52,8 @@ pub use crate::render::analysis::{
     ObservationView, QueryData, ScopeView, SearchData,
 };
 #[allow(unused_imports)] // pub surface kept stable at `render::`
+pub use crate::render::diagram::{payload, render_dot, render_edges, render_mermaid};
+#[allow(unused_imports)] // pub surface kept stable at `render::`
 pub use crate::render::diff::{diff_envelope, render_diff, ConstraintView, DiffData};
 #[allow(unused_imports)] // pub surface kept stable at `render::`
 pub use crate::render::envelope::{
