@@ -123,6 +123,7 @@ agents more repair cycles), and agent contributors are a first-class user.
 |---|---|---|
 | specodelic `src/acset/instance.rs` (925 LOC) | kernel instance tables | graph-parity on specodelic corpus (E8) |
 | specodelic `src/acset/query.rs` (264 LOC) | analysis traversals (reachability, fan-in) | parity + property tests |
+| specodelic `src/graph.rs` view conventions (D3/D8: derived projection rows, template renderers, byte-stable sorted output, rendering 100 % external) | diagram projection + the four renderers (`add-diagram-surface`, `catherine-1mi`) | pattern transplant, not a crate (gently extraction rejected: license + oracle-pinned DOT dialect); golden files + 16 mapped spec scenarios |
 | specodelic acset openspec contracts (`acset-core`, `acset-writer`) | P0 spec base — executable contracts, adapt not author | `ah check` green |
 | wild `src/formats.rs` canonical-JSON + sha256 | model-document hashing; ledger content-addressing (P6) | byte-for-byte normative port + tests |
 | wild accretion-laws discipline (identity/canonical/invariant table) | `.ct.json` format_version policy | schema-review checklist |

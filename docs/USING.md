@@ -296,6 +296,12 @@ renders byte-identically. Rendering stays external — the output is
 plain text from templates alone; no renderer is invoked, nothing is
 drawn for you.
 
+Output axis: with neither `--json` nor `--human`, output is human text —
+by default and regardless of whether stdout is a TTY (the cli spec pins
+human-by-default; a CI pipe never silently flips you to JSON).
+`catherine.toml` `format = "json"` flips the default to the envelope for
+agent loops; an explicit flag always wins.
+
 ## For humans
 
 - **Review models like code.** `.ct.json` files live in the repo; they diff

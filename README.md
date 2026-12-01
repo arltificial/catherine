@@ -28,6 +28,7 @@ the refusal gate, and the state-shape definition are normative in
 | Redundancy & equivalence | derivable paths flagged; models compared via `distinguish` with witness inputs |
 | Migration safety (P7) | Δ reindexing with loud lost-data counterexamples — measured against a committed conventional baseline (statement lint + row-count/checksum dry run) on three pilot-scale fixtures: 10 named cell losses and 1 round-trip counterexample the baseline cannot identify ([probe ledger](fixtures/probes/migration/README.md), entries `ledger/probes/migration/`, `catherine-1od`) |
 | Schema diff (P10) | v1→v2 edits classified accreted / weakened-with-witness (an instance v2 accepts and v1 rejects) / equivalent-in-scope / cosmetic (silent) |
+| Structure rendering (`diagram`) | read-only rails-and-wires view of the computed model — dot / mermaid / parseable edges TSV / JSON envelope, byte-stable, islands and empty-armed objects drawn as the annotated gaps they are; never executes checks (a render is never a finding) |
 | Rule lens (P8, executed; scoped to extracted tables — status tension: PROPOSAL.md still classifies the rule lens as a post-v1 hypothesis; [VALUE.md](docs/VALUE.md) is the normative home for what is a claim vs a hypothesis) | rules as subobjects + policy: gap/overlap/shadow/derivable; simplifications proven compliant. Scoped to **extracted** prose/PDF tables no DMN analyzer ingests — authored decision tables are commodity (Calvanese et al., [arXiv:1603.07466](https://arxiv.org/abs/1603.07466); Signavio, OpenRules); extracted-table evidence ([probe ledger](fixtures/probes/rule_lens/README.md), entries `ledger/probes/rule-lens-extracted/`, `catherine-1od`) |
 | Epistemic labels | PROVED / EXECUTED / HYPOTHESIZED / UNKNOWN on every answer |
 
@@ -50,6 +51,7 @@ catherine check <model.ct.json>      # execution findings — violation (equatio
                                      # kind, label, witness
 catherine check <model.ct.json> --json   # the genesis-vibes JSON envelope, findings under data.findings
 catherine findings <model.ct.json> [--json]
+catherine diagram <model.ct.json> [--format dot|mermaid|edges] [--json]   # read-only structure view — a render is never a finding
 ```
 
 `check` executes the checks that need no search. The analysis classes are

@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [Unreleased]
+
+### Added
+
+- Read-only diagram surface — `catherine diagram <model.ct.json>`
+  (`add-diagram-surface`, `catherine-1mi`): every declared object as a
+  rail with its instance row count, every arrow as a wire, accepted
+  equations as an identified legend (never fused into the graph), and
+  the island partition over the existing reachability — structurally
+  disconnected regions and empty-armed objects render as annotated
+  absences, never silently clean. Four views of one projection:
+  `--format dot` (default, the rendering source of truth), `mermaid`,
+  `edges` (parseable TSV rows), and the `--json` envelope carrying the
+  projection itself (`--format` + `--json` is a labeled usage error,
+  exit 2). The command never executes checks: a completed render exits
+  0 even for a document that would violate under `check`; a parse/build
+  refusal keeps the shared labeled error (exit 1). Rendering stays 100 %
+  external — plain text from templates, no subprocess, no SVG.
+  PROPOSAL §3 / USING.md non-goals carry the reading clause: rendering
+  from computed structure is presentation; diagrammatic reasoning stays
+  refused.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

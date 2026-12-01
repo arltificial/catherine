@@ -13,7 +13,7 @@
 > projection (specodelic-5qj) collapses edges to aggregated pairs with
 > instance counts and a labeled `no_wiring` empty row. Catherine already
 > transplanted one specodelic primitive this way (the `query` reachability,
-> docs/DESIGN.md sibling-implementations E-table, specodelic `query.rs`
+> docs/DESIGN.md §Reuse map, specodelic `query.rs`
 > row). Demand is demonstrated downstream: a 177-LOC consumer script
 > (`vandelay extractors/catherine/render_wiring.py`) renders the 33-arrow
 > commercial-edge slice and shows its DemandSignal's missing counterparty

@@ -89,8 +89,11 @@ first catherine command pairing `--format` with the envelope):
   text view.
 - `--format` combined with `--json` is a labeled usage error (exit 2) —
   never a silently ignored flag.
-- With neither flag: auto-detect (human on TTY, json piped), per the
-  CLI contract.
+- With neither flag: **human by default** — the cli spec pins
+  human-by-default regardless of TTY (`config.rs` "explicit flag >
+  config > human default"; an auto-flip under a CI pipe would break the
+  human transcript). `catherine.toml` `format = "json"` flips the
+  default to the envelope; an explicit flag always wins.
 
 ### Decision 6: Docs carve-out wording, one clause in two files
 PROPOSAL §3 (docs/PROPOSAL.md:100) and USING.md:300 gain the same clause:
