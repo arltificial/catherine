@@ -120,6 +120,17 @@ rustup toolchain list | grep "^$TOOLCHAIN" >/dev/null ||
 	fail "installed verus does not report the pinned release $RELEASE"
 
 mkdir -p target
+
+# The lane runs once solo in seconds, but the espectacular battery runs
+# several verus contracts concurrently — N lanes × verus saturate CPU and
+# memory until rustc's linker dies on a mapped page (SIGBUS) and verus
+# aborts, so per-file 300s budgets blow and the lane fails loudly on a
+# green tree (catherine-vvp; observed 2026-12-01: six concurrent lanes
+# could not finish in 10 min what one lane does in 40 s). Serialize
+# instances: each waits for the lock and verifies at solo speed.
+exec 9>"$ROOT/target/verus-lane.lock"
+flock 9 || fail "could not acquire the verus lane lock (target/verus-lane.lock)"
+
 : > "$TIMINGS"
 
 run_verus() { # <file> <outfile> [extra args...] — wall-capped; rc via $?
