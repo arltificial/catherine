@@ -107,11 +107,16 @@ fi
 # idempotently (minimal profile: the verifier drives rustc directly).
 # This MUST precede the `verus --version` check: the shim itself
 # requires the toolchain and cannot even report its version without it.
-rustup toolchain list | grep -q "^$TOOLCHAIN" ||
+# grep -q exits at the first match and closes the pipe; rustup and verus
+# are Rust binaries that panic on the resulting EPIPE ("failed printing
+# to stdout: Broken pipe"), and `set -o pipefail` promotes that panic to
+# a lane failure. Redirecting grep's stdout keeps it consuming until EOF,
+# so the writer always finds its pipe open.
+rustup toolchain list | grep "^$TOOLCHAIN" >/dev/null ||
 	rustup toolchain install "$TOOLCHAIN" --profile minimal >/dev/null 2>&1 ||
 	fail "toolchain $TOOLCHAIN install failed"
 
-"$VERUS_BIN" --version | grep -q "$RELEASE" ||
+"$VERUS_BIN" --version | grep "$RELEASE" >/dev/null ||
 	fail "installed verus does not report the pinned release $RELEASE"
 
 mkdir -p target
