@@ -1945,3 +1945,22 @@
   Exact next action: none owed. If continuing: kani lane via catherine-6g2; openspec archive of add-diagram-surface when reviewed; whisper turu sync to refresh.
   
   Previous entry: e5e137ca8b857b3d5e9562eae20de63fa8f37bd3391b7fdac461e29a99f7d186
+- 2026-12-01T22:28:12Z [id:f325188bbe4198b6179539cad25763d434149e4ef80189e7b9d15c5c5cf54552] (#release) - 2026-12-01T22:40:00Z [id:release-v0.7.0-2026-12-01] (#release) Format: 1
+  Repo: arltificial/catherine (/var/home/sasha/para/areas/dev/gh/at/catherine)
+  Branch: main
+  HEAD: 1c5f2d3a20 (== tag v0.7.0, remote main synced)
+  Session: omp 2026-12-01
+  Task: ship v0.7.0 (add-diagram-surface, catherine-1mi) through the pre-push battery and the release pipeline.
+  Objective: read-only diagram surface released; all review findings fixed and documented.
+  Phase: RELEASED — GitHub release v0.7.0 published (7 assets incl. provenance.json), crates.io core/analysis/ledger/cli at 0.7.0, remote main == tag == HEAD.
+  Current state:
+  - Release run 46755690329: first run X (GitHub macos-arm64 runner capacity — job never acquired), rerun --failed green; publish + release created.
+  - Two lane fixes landed during release (catherine-vvp follow-ups, both reproduced before fixing):
+  1. scripts/check-verus-lane.sh: `verus --version | grep -q` raced the match — Rust writers panic on EPIPE, pipefail promoted it to lane failure (8/60 repro). Fixed by draining (`grep ... >/dev/null`).
+  2. same script: N concurrent espectacular contracts x verus saturated CPU/mem until rustc's linker died on a mapped page (SIGBUS, coredumps) — per-file 300s budgets blew on a green tree. Fixed with `flock` serialization on target/verus-lane.lock; 6/6 concurrent lanes green in 165s (was: red at 600s).
+  - Battery passed 8x today (319 passed, 0 findings); /tmp tmpfs quota cascade cleared early on (stale espectacular trees; probe-verified headroom after).
+  Gotchas discovered:
+  - GLOBAL ssh url rewrite: `url.git@at:arltificial/.insteadof https://github.com/arltificial/` — HTTPS pushes to arltificial repos silently go over the ssh.github.com:443 relay, which dropped send-pack mid-transfer repeatedly today. Real-HTTPS escape used: `git -c url.https://github.com/arltificial/.pushinsteadof=https://github.com/arltificial/ push https://...`. If future pushes hang/drop mid-pack, suspect the relay + this rewrite first.
+  - Each push attempt re-runs the full pre-push battery (~6-7 min); failed transfers burn the whole battery per attempt. Prefer one traced foreground push over blind loops.
+  Exact next action: none owed for the release. If continuing: bd ready (kpn plan children, wiring follow-ups); resume Kani lane via catherine-6g2; openspec archive of add-diagram-surface when convenient; verus non-vacuity catherine-vvp unchanged.
+  Previous entry: 66506a874f52e68578ff7440817b563b7fabdf4ff9009520e617333c52589274
