@@ -35,6 +35,7 @@
 //! callers.
 
 mod analysis;
+mod diagram;
 pub(crate) mod diff;
 mod envelope;
 mod errors;

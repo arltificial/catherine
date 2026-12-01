@@ -6,4 +6,6 @@ superseded_by = ""
 authored_with = "0.12.0"
 
 [tests]
-cargo = []
+cargo = [
+    { flags = "all_empty_schema_connected_is_one_cluster" },
+]

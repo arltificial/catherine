@@ -6,4 +6,6 @@ superseded_by = ""
 authored_with = "0.12.0"
 
 [tests]
-cargo = []
+cargo = [
+    { flags = "proposed_equations_do_not_arm_or_enter_the_legend" },
+]

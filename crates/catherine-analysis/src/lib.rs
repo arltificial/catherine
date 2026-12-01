@@ -40,6 +40,7 @@ pub mod naturality;
 mod naturality_migration;
 pub mod parallel;
 pub mod pattern;
+pub mod projection;
 pub mod query;
 pub mod rewrite;
 pub mod rule_lens;

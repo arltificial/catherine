@@ -171,6 +171,7 @@ version = "0.6.0"
 dependencies = [
  "catherine-core",
  "hegeltest",
+ "serde",
  "serde_json",
 ]
 

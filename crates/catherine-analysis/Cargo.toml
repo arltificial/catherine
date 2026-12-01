@@ -7,6 +7,7 @@ description = "Catherine analysis: bounded search, redundancy, underconstraint, 
 
 [dependencies]
 catherine-core = { path = "../catherine-core", version = "0.6.0" }
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 hegeltest = "=0.53.1"
