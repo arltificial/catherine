@@ -1929,3 +1929,19 @@
   - In-progress threads NOT this session's: kani epic catherine-xdi + catherine-6g2 (kernel-side ident interning; all 11 lane harnesses undetermined - recorded in docs/kani-lane.md), verus non-vacuity gate catherine-vvp.
   
   Exact next action: none owed for the released work. If continuing: bd ready shows the open non-epic tickets (kpn plan children etc.); resume the Kani lane via catherine-6g2 when picked up. /renew can resume this entry.
+- 2026-12-01T20:16:02Z [id:66506a874f52e68578ff7440817b563b7fabdf4ff9009520e617333c52589274] (#add-diagram-surface) - 2026-12-01T00:00:00Z [id:diagram-surface-impl-2026-12-01] (#add-diagram-surface) Format: 1
+  Repo: arltificial/catherine (/var/home/sasha/para/areas/dev/gh/at/catherine)
+  Branch: main
+  HEAD: af1bcec7c6
+  Session: omp 2026-12-01
+  Task: implement the add-diagram-surface openspec change end to end (catherine-1mi epic + children 1mi.1-1mi.8, all closed)
+  
+  Objective: land the ruled-in read-only catherine diagram render surface (narrow carve-out of the PROPOSAL section-3 wiring-diagrams non-goal), per the specodelic graph.rs pattern transplant.
+  
+  Phase: COMPLETE. 7 commits 5590937051..af1bcec7c6: propose, docs carve-out, analysis projection (project(&Model) -> Projection: rails/wires/legend/islands, WCC via query closure forward+backward, 0-row objects by schema adjacency), four renderers (dot/mermaid/edges/JSON, BTreeSet-sorted, rendering external, mermaid ids mangled o0.. so end/graph never start lines), command wiring (Decision 5 contract: default dot; --json envelope carries the projection; --format+--json = exit 2; never executes checks). All gates green: just ci exit 0; ah check --run-tests OK 319 passed 0 findings; overlay gate 0 findings (16 scenarios mapped in .espectacular/changes/add-diagram-surface/); rule-of-5 doc revisions applied (af1bcec7c6: design Decision 5 default corrected to human-by-default — TypeSafe verified 0.83; README capability row + console line; CHANGELOG [Unreleased]; DESIGN Reuse map graph.rs row; Recipe I output-axis paragraph).
+  
+  Decisions/constraints for the next agent: pretender-strict per-role limits are load-bearing — TEST role params <=2 and mut_ratio 0 (no &mut in tests/**), app fn <=30 lines abc <=30; write to the limits, not to clippy. openspec change NOT archived (archiving is a separate review step). Genesis flag help still claims TTY auto-detect — upstream text, deviation recorded in cli.rs rationale; do not 'fix' it locally. The wired default-dot golden is crates/catherine-cli/tests/fixtures/projection_empty.ct.json.
+  
+  Exact next action: none owed. If continuing: kani lane via catherine-6g2; openspec archive of add-diagram-surface when reviewed; whisper turu sync to refresh.
+  
+  Previous entry: e5e137ca8b857b3d5e9562eae20de63fa8f37bd3391b7fdac461e29a99f7d186
