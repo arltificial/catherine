@@ -1,0 +1,9 @@
+id = "the-connected-body-renders-as-one-cluster"
+description = "When every populated object reaches every other through declared arrows, the render is a single cluster with no absence annotations."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

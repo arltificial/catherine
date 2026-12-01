@@ -1,0 +1,9 @@
+id = "no-renderer-is-invoked"
+description = "Every format is plain text from templates alone - no subprocess spawned, no SVG emitted."
+archetype = "NR"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

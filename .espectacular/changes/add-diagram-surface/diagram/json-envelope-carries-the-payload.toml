@@ -1,0 +1,9 @@
+id = "json-envelope-carries-the-payload"
+description = "diagram --json carries rails with row counts, wires, the island partition, and every absence annotation."
+archetype = "CE"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

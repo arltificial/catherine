@@ -1,0 +1,9 @@
+id = "dot-renders-the-annotated-absence"
+description = "Islands and empty-armed objects draw as labeled red-dashed note nodes in the dot view - the same fact every other view carries."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

@@ -1,0 +1,9 @@
+id = "an-all-empty-instance-renders-by-schema-shape"
+description = "With every object at 0 rows, clusters follow schema adjacency; a schema-connected model renders one cluster of empty rails with the empty-state annotation and no absence rows."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

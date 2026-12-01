@@ -1,0 +1,9 @@
+id = "parse-refusal-stays-labeled"
+description = "A document that fails to parse or build exits with the shared labeled error naming the refusal, before any projection is derived."
+archetype = "BP"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

@@ -1,0 +1,9 @@
+id = "format-and-envelope-are-mutually-exclusive"
+description = "--format combined with --json is a labeled usage error (exit 2) - never a silently ignored flag."
+archetype = "BP"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

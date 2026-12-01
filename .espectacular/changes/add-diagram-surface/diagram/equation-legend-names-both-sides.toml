@@ -1,0 +1,9 @@
+id = "equation-legend-names-both-sides"
+description = "The legend names each accepted equation with both path sides spelled as arrow compositions."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

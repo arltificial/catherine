@@ -1,0 +1,9 @@
+id = "unpopulated-objects-are-not-dropped"
+description = "A declared object with 0 rows and no armed equations still renders as a rail with its row count - the schema's shape is rendered, not only the data's."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

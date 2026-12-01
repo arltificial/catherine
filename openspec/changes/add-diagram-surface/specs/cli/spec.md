@@ -14,7 +14,7 @@ text view. A completed render exits 0; a parse or build refusal keeps
 the shared labeled error (exit 1). The command never executes checks;
 the behavior depth is the `diagram` capability's.
 
-#### Scenario: Agent loop acceptance
+#### Scenario: Diagram envelope acceptance
 - **WHEN** an agent runs `catherine diagram slice.ct.json --json` on a
   parse-clean document
 - **THEN** the envelope carries the projection — rails with row counts,

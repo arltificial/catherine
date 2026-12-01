@@ -1,0 +1,9 @@
+id = "diagram-envelope-acceptance"
+description = "catherine diagram <doc> --json on a parse-clean document carries the full projection in the envelope and exits 0."
+archetype = "CE"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

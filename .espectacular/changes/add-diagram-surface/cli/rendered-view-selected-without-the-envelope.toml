@@ -1,0 +1,9 @@
+id = "rendered-view-selected-without-the-envelope"
+description = "--format mermaid prints the mermaid text view and exits 0 on a parse-clean document."
+archetype = "BP"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

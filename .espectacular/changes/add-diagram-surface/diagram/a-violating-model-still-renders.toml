@@ -1,0 +1,9 @@
+id = "a-violating-model-still-renders"
+description = "A document whose accepted equations would violate under check still renders: diagram never runs the checks, exit 0 with the full render."
+archetype = "BP"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

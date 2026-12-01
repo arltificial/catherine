@@ -1,0 +1,9 @@
+id = "disconnected-region-renders-as-its-own-cluster"
+description = "Rows that cannot reach any row of another object place their cluster separately with the missing wire annotated as an absence."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

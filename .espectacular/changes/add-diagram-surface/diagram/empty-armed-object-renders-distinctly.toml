@@ -1,0 +1,9 @@
+id = "empty-armed-object-renders-distinctly"
+description = "An object with 0 rows and at least one accepted equation naming it as domain object renders as empty-and-armed, distinctly from a merely empty object."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []

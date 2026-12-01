@@ -299,7 +299,9 @@ Equally load-bearing — each line with its source:
 
 - **No theorem proving, rewriting engines, wiring diagrams, multi-logic
   translation, persistence, or servers.** Release criteria, not aspirations
-  (PROPOSAL §3).
+  (PROPOSAL §3). One reading clause: *rendering from computed structure*
+  (the read-only `diagram` surface) is presentation, not diagrammatic
+  reasoning — no path calculus, no string-diagram rewriting.
 - **Nothing for rule-based logic at or below the triviality floor.** There
   catherine is silent by design, and the process rule is: model this
   conventionally — with a release gate keeping that silence honest (E4,

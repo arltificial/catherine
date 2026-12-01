@@ -99,6 +99,9 @@ tables, while this proposal still calls it a post-v1 hypothesis —
 
 Out of scope (release criteria, not aspirations): theorem proving, rewriting
 engines, wiring diagrams, multi-logic translation, persistence/servers.
+One reading clause: *rendering from computed structure* (the read-only
+`diagram` surface) is presentation, not wiring-diagram reasoning — path
+calculus and string-diagram rewriting stay refused.
 
 ## 4. Value proposition
 

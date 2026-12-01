@@ -1,0 +1,9 @@
+id = "no-fusion"
+description = "No equation is drawn as a diagram element - the graph contains only declared objects and arrows."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[tests]
+cargo = []
