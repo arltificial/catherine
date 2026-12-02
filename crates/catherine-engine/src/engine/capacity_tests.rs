@@ -62,7 +62,7 @@ fn wide_keyed_schema() -> EngineSchema {
 /// C(512, 2) = 130,816 findings, under the cap, and no growth
 /// reallocation ever happens.
 fn typed_with_resolved_cells(rows: usize) -> EngineTyped {
-    let cells = (0..rows).map(|row| Some(RowId(0))).collect::<Vec<_>>();
+    let cells = (0..rows).map(|_| Some(RowId(0))).collect::<Vec<_>>();
     EngineTyped {
         row_counts: vec![Some(rows), Some(1)],
         tables: vec![Bounded::<RowId, ROWS_CAP>::from_option_vec(cells)],
