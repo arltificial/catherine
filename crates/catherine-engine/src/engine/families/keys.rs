@@ -108,6 +108,13 @@ struct KeyEmission {
 /// `Bounded` ignores the cap, so the length is the only sound bound;
 /// the former `0..ROWS_CAP` bound dropped every pair past slot 7,
 /// silently missing collisions in documents over 8 resolved rows).
+///
+/// Cost boundary: the scan is Θ(n²) tuple comparisons per key over the
+/// resolved rows — 10⁵ distinct-tuple rows ≈ 8 s end to end in release,
+/// essentially all of it this scan (measured for catherine-6f2). The
+/// findings reservation it feeds is capped at
+/// [`FINDINGS_RESERVE_CAP`](super::FINDINGS_RESERVE_CAP), so the
+/// quadratic bound costs time, never memory.
 fn emit_key_pairs(out: &mut impl FindingSink, grouped: &KeyGroups, ctx: KeyEmission) {
     let len = grouped.len();
     for i in 0..len {

@@ -10,7 +10,8 @@
 //! within the line cap.
 
 use catherine_core::findings::{
-    ConnectionWitness, EquationWitness, OrderWitness, PullbackWitness, ViolationWitness,
+    ConnectionWitness, EquationWitness, KeyWitness, OrderWitness, PullbackWitness,
+    ViolationWitness,
 };
 use catherine_core::model::{Ident, RowId};
 use serde_json::Value;
@@ -19,14 +20,37 @@ use super::common::Insist;
 
 /// The vendored outcome's violation witness: `pullback` its own family,
 /// `implication` the connection, `predicate`/`images` the order
-/// verdicts, else an equation — the field sets are disjoint.
+/// verdicts, `key` the declarative-key injectivity verdict, else an
+/// equation — the field sets are disjoint.
 pub(crate) fn violation_witness(name: &str, o: &Value) -> ViolationWitness {
     if o.get("pullback").is_some() {
         ViolationWitness::Pullback(pullback_witness(name, o))
     } else if o.get("implication").is_some() {
         ViolationWitness::Order(OrderWitness::Connection(connection_witness(name, o)))
     } else {
+        key_or_equation_order(name, o)
+    }
+}
+
+/// The key-or-check-order dispatch: `key` the declarative-key verdict,
+/// else the order-or-equation families.
+fn key_or_equation_order(name: &str, o: &Value) -> ViolationWitness {
+    if o.get("key").is_some() {
+        ViolationWitness::Key(key_witness(o))
+    } else {
         order_or_equation(name, o)
+    }
+}
+
+/// A vendored key witness: the key's canonical index and both rows.
+pub(crate) fn key_witness(o: &Value) -> KeyWitness {
+    let row = |v: &Value| RowId(v.as_u64().insist("key row") as usize);
+    KeyWitness {
+        key: o["key"].as_u64().insist("key") as usize,
+        rows: [
+            row(o["rows"].get(0).insist("key rows")),
+            row(o["rows"].get(1).insist("key rows")),
+        ],
     }
 }
 

@@ -33,15 +33,22 @@ fn collect_partition(
 /// the slice sort and symbolic slice iteration were the solve-phase
 /// wall's last heap machinery). Monomorphized per call site, so the
 /// lane's formula inlines slot writes and the parsed flavor keeps the
-/// asserted-append Vec; both arms are capacity-asserted appends, never
-/// allocation branches.
+/// asserted-append Vec under its exact reservation
+/// ([`FINDINGS_RESERVE_CAP`], engine_families) — past the cap the Vec
+/// arm grows amortized instead: the condition is concrete (length and
+/// reserved capacity), so symex takes the asserted arm alone on every
+/// lane harness, whose exact bound is under the cap.
 pub(crate) trait FindingSink {
     fn emit(&mut self, finding: (SortKey, EpistemicLabel, CompactFinding));
 }
 
 impl FindingSink for Vec<(SortKey, EpistemicLabel, CompactFinding)> {
     fn emit(&mut self, finding: (SortKey, EpistemicLabel, CompactFinding)) {
-        push_bounded(self, finding);
+        if self.len() < self.capacity() {
+            push_bounded(self, finding);
+        } else {
+            Vec::push(self, finding);
+        }
     }
 }
 

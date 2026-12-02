@@ -302,8 +302,12 @@ pub fn dedup_sorted<T: Clone + PartialEq>(v: &mut Vec<T>) {
 
 /// The findings vector's exact capacity bound: every family's worst case
 /// is a function of the row spaces and declaration counts (concrete
-/// inputs), so the walk never reallocates and never branches into the
-/// allocator.
+/// inputs). Quadratic in the row spaces — a key's worst case is one
+/// finding per row pair — so [`engine_families`] reserves the min
+/// against [`FINDINGS_RESERVE_CAP`]: reserving the bound verbatim
+/// attempted a 960 GB allocation on a 10⁵-row keyed document and aborted
+/// the process (benched for catherine-6f2; pre-existing since the compact
+/// walk, independent of the gh-1 scan fix).
 fn findings_capacity(schema: &EngineSchema, typed: &EngineTyped) -> usize {
     let max_rows: usize = typed
         .row_counts
@@ -323,6 +327,13 @@ fn findings_capacity(schema: &EngineSchema, typed: &EngineTyped) -> usize {
         + 1
 }
 
+/// The findings reservation's ceiling: 2¹⁸ entries (~96 B each, ~25 MiB).
+/// Under it the reservation is the exact [`findings_capacity`] bound and
+/// the walk never reallocates; past it the vector grows amortized
+/// instead of reserving rows² bytes upfront. Every corpus document
+/// reserves under the cap; only pathological row spaces grow.
+const FINDINGS_RESERVE_CAP: usize = 1 << 18;
+
 /// Execute every declared constraint over the interned tables, compact:
 /// findings sorted under the taxonomy's total order (the int-key sort is
 /// exactly `Finding::cmp`), names never materialized. The parsed flavor
@@ -333,7 +344,7 @@ pub fn engine_families(
     typed: &EngineTyped,
 ) -> Vec<(SortKey, EpistemicLabel, CompactFinding)> {
     let mut out: Vec<(SortKey, EpistemicLabel, CompactFinding)> =
-        Vec::with_capacity(findings_capacity(schema, typed));
+        Vec::with_capacity(findings_capacity(schema, typed).min(FINDINGS_RESERVE_CAP));
     let violated = violation_flags(typed);
     dangling_findings(schema, typed, &violated, &mut out);
     equation_findings(schema, typed, &mut out);
@@ -343,3 +354,7 @@ pub fn engine_families(
     insertion_sort_by(&mut out, |a, b| a.0.cmp(&b.0));
     out
 }
+
+#[cfg(test)]
+#[path = "capacity_tests.rs"]
+mod capacity_tests;
