@@ -10,8 +10,7 @@
 //! within the line cap.
 
 use catherine_core::findings::{
-    ConnectionWitness, EquationWitness, KeyWitness, OrderWitness, PullbackWitness,
-    ViolationWitness,
+    ConnectionWitness, EquationWitness, KeyWitness, OrderWitness, PullbackWitness, ViolationWitness,
 };
 use catherine_core::model::{Ident, RowId};
 use serde_json::Value;
