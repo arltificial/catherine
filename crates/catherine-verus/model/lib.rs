@@ -30,6 +30,18 @@
 //   - FindingKind/ViolationWitness carry only the equation arm (the other
 //     families' arms are out of this spike's scope; the equation arm is
 //     verbatim shape).
+//
+// Coverage boundary (recorded for catherine-6f2, from the rule-of-5 review
+// of the gh-1 scan fix): the KEY family is unmodeled here, and the parity
+// driver refuses documents above ROWS_CAP=8 — exactly the production-only
+// region where gh-1's silently-missed key collisions lived. The lane
+// therefore cannot regress-catch key behavior at any row count. Closing
+// that gap is a lane expansion, gated by the expansion-licensing rule
+// (bd remember: DESIGN §0 citation + negative control + P6) — P6 is closed
+// as the project stop condition, so reopening is the maintainer's call.
+// The Lean twin models keys unbounded (Catherine.Check.keyFindings) and
+// CI's lean-parity oracle covers the region via
+// fixtures/parity/keys_beyond_scan_window.
 
 #![verifier::loop_isolation(false)]
 
