@@ -103,11 +103,16 @@ struct KeyEmission {
 /// charging symex symbolic-bound loops and per-slot `Option` forks
 /// (measured 2026-11-24: both key harnesses budget-killed in symex at
 /// the standard, at unwind 8 and 16 alike; the flat scan bounds every
-/// loop concretely by the cap).
+/// loop concretely by the table's pushed length, which the kani
+/// flavor's `push` obligation holds under the cap — production
+/// `Bounded` ignores the cap, so the length is the only sound bound;
+/// the former `0..ROWS_CAP` bound dropped every pair past slot 7,
+/// silently missing collisions in documents over 8 resolved rows).
 fn emit_key_pairs(out: &mut impl FindingSink, grouped: &KeyGroups, ctx: KeyEmission) {
-    for i in 0..ROWS_CAP {
+    let len = grouped.len();
+    for i in 0..len {
         let a = key_slot(grouped, i);
-        for j in i + 1..ROWS_CAP {
+        for j in i + 1..len {
             emit_key_collision(out, &a, &key_slot(grouped, j), &ctx);
         }
     }

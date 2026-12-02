@@ -124,6 +124,90 @@ fn three_way_collision_is_three_pairs() {
     assert_eq!(pair_count, 3, "one finding per unordered pair");
 }
 
+/// A 1.3 document over `capture` (12 rows) and `value` (11 rows), the
+/// pair-pair scan's row-count edge: ids are dense in sorted-name order,
+/// so `c10..c12` sort before `c2..c9` (`parse::row_ids`, design
+/// Decision 4) and tuple sort order follows the targets' sorted ids.
+const WIDE: &str = r#"{
+  "format_version": "1.3",
+  "schema": {
+    "objects": ["capture", "value"],
+    "arrows": [{"name": "capture_source", "src": "capture", "tgt": "value"}],
+    "equations": [],
+    "keys": [{"object": "capture", "arrows": ["capture_source"], "status": "accepted"}]
+  },
+  "instance": {
+    "rows": {
+      "capture": ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11", "c12"],
+      "value": ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11"]
+    },
+    "tables": {
+      "capture_source": {
+        "c1": "v11", "c2": "v11", "c3": "v1", "c4": "v2", "c5": "v3",
+        "c6": "v4", "c7": "v5", "c8": "v6", "c9": "v7", "c10": "v8",
+        "c11": "v9", "c12": "v10"
+      }
+    }
+  }
+}"#;
+
+/// Scenario "A wide key's collision inside the scan window is reported":
+/// the repeated `v11` tuple sorts to slots 2 and 3 of the group table —
+/// within the verification cap's 8-slot window — and fires as one
+/// executed violation naming the pair's sorted ids, `c1` = 0 and
+/// `c2` = 4.
+#[test]
+fn wide_key_collision_inside_the_window_is_reported() -> Result<(), Box<dyn std::error::Error>> {
+    let model = parse(WIDE)?;
+    let built = TypedInstance::build(&model.schema, &model.instance);
+    assert_eq!(
+        check(&model.schema, &built),
+        vec![key_finding(EpistemicLabel::Executed, [0, 4])],
+        "the repeated tuple is one executed violation, wherever it sorts"
+    );
+    Ok(())
+}
+
+/// Scenario "A collision past the scan window is still reported": the
+/// gh-1 shape — one repeated tuple plus 10 singletons, the pair's target
+/// sorted last among the key's targets — puts the pair at slots 10 and
+/// 11 of the tuple-sorted group table, beyond the 8-slot verification
+/// cap the pair scan was bounded by (gh-1 / catherine-55o).
+const BEYOND: &str = r#"{
+  "format_version": "1.3",
+  "schema": {
+    "objects": ["capture", "value"],
+    "arrows": [{"name": "capture_source", "src": "capture", "tgt": "value"}],
+    "equations": [],
+    "keys": [{"object": "capture", "arrows": ["capture_source"], "status": "accepted"}]
+  },
+  "instance": {
+    "rows": {
+      "capture": ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11", "c12"],
+      "value": ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "zz"]
+    },
+    "tables": {
+      "capture_source": {
+        "c1": "t1", "c2": "t2", "c3": "t3", "c4": "t4", "c5": "t5",
+        "c6": "t6", "c7": "t7", "c8": "t8", "c9": "t9", "c12": "t10",
+        "c10": "zz", "c11": "zz"
+      }
+    }
+  }
+}"#;
+
+#[test]
+fn collision_beyond_the_scan_window_is_reported() -> Result<(), Box<dyn std::error::Error>> {
+    let model = parse(BEYOND)?;
+    let built = TypedInstance::build(&model.schema, &model.instance);
+    assert_eq!(
+        check(&model.schema, &built),
+        vec![key_finding(EpistemicLabel::Executed, [1, 2])],
+        "the pair's sorted ids are `c10` = 1 and `c11` = 2"
+    );
+    Ok(())
+}
+
 /// Scenario "Dangling key cell is not a collision": the unresolved cell
 /// is reported by its dangling finding only; the row never participates.
 #[test]
