@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [0.7.1] - 2026-12-02
+
+### Fixed
+
+- Declared keys (`schema.keys`) silently missed collisions on documents
+  over 8 resolved rows: the pair scan was bounded by the 8-slot Kani
+  verification cap instead of the tuple-sorted group table's actual
+  length, dropping every collision pair past slot 7 — ident-content
+  dependent, deterministic (gh-1, catherine-55o). `catherine check`
+  now reports one violation per unordered pair at any row count, and
+  the scan matches the Lean twin's unbounded `keyFindings` again.
+- `catherine check` aborted on large keyed documents: the findings
+  buffer reserved `rows² × declarations` entries verbatim, a 960 GB
+  allocation attempt at 10⁵ rows (pre-existing since the compact walk,
+  catherine-6f2). The reservation is capped at 2¹⁸ entries (~25 MiB)
+  and the sink grows amortized past it; a 10⁵-row keyed document now
+  checks in ~8 s release, 10⁴ rows unchanged at ~0.1 s. The key pair
+  scan remains Θ(n²) comparisons per key — documented in the walker.
+- The vendored-parity gate could not parse key-witness outcomes
+  (no `key` arm in the dispatch); the first key-carrying fixture
+  panicked the gate instead of pinning (catherine-6f2).
+
+### Added
+
+- `fixtures/parity/keys_beyond_scan_window`: the first key-carrying
+  parity fixture — the gh-1 collision shape with the pair past the
+  verification caps, so CI's lean-parity oracle exercises the
+  production-only region every proof lane's ≤8-row fragment cannot
+  see (catherine-6f2).
+
 ## [0.7.0] - 2026-12-01
 
 ### Added
