@@ -1,0 +1,12 @@
+{
+ "mirror": "the gh-1 collision shape — 12 rows, one repeated tuple plus 10 singletons, the pair's target `t_duplicate` sorting last among the key's targets, so the pair occupies slots 10 and 11 of the tuple-sorted group table (dense sorted-name row ids: r1=0, r10=1, r11=2, r12=3, r2=4, …, r9=11; stamp ids s1=0, s10=1, s2=2, …, s9=9, t_duplicate=10). The witness names r10 and r11's ids [1, 2]. Pins the production-only region past the 8-row verification caps every proof lane shares (gh-1 / catherine-55o)",
+ "route": "parse",
+ "typing_violations": [],
+ "dangling": [],
+ "tables": {
+  "record_stamp": [0, 10, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+ },
+ "outcomes": [
+  {"kind": "violation", "key": 0, "rows": [1, 2]}
+ ]
+}
