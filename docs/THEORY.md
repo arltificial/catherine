@@ -197,6 +197,14 @@ exhaustiveness/reachability warnings; DMN hit-policy conflict detection)
 but no ct-catlab-class evidence. P8 validates or kills it honestly, with
 its own near-floor negative control.
 
+**Naming note.** "Lens" in catherine — the rule lens above and the
+`PatternLens` design-pattern analyses — means a one-directional **analysis
+view**: read an artifact, emit findings. It is *not* a bidirectional lens in
+the classic sense (`get : S → V`, `put : S × V → S`, GetPut/PutGet/PutPut
+laws); that update-governance concept is called a **spec lens** in catherine,
+never bare "lens" (decision record: `.wai/projects/catherine/research/`
+`2026-12-11-md-tdd-adoption-decisions.md`).
+
 ## 8. What category theory does NOT buy (validated negatives)
 
 These are load-bearing conclusions, not humility theater — each is
