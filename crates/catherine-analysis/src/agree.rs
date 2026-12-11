@@ -7,13 +7,14 @@
 //! by presentation name (a name declared on both sides is the same
 //! entity), then sweep every schema arrow present on *both* sides — same
 //! name, same source, same target — comparing the projected values at
-//! each matched row. An equal pair (both sides the same row, or both
-//! sides undefined) is silent agreement; a mismatch — including one side
-//! dangling — emits one [`Disagreement`] naming the entity's object, the
-//! shared key, the arrow, and both projected values in each side's own
-//! presentation names. Partial overlap is the point: rows or keys
-//! present on only one side are agreement, never completeness failures,
-//! and are not findings.
+//! each matched row. An equal pair (both sides project to the same
+//! presentation name — dense positions are per-document and never
+//! compared — or both sides undefined) is silent agreement; a mismatch —
+//! including one side dangling — emits one [`Disagreement`] naming the
+//! entity's object, the shared key, the arrow, and both projected values
+//! in each side's own presentation names. Partial overlap is the point:
+//! rows or keys present on only one side are agreement, never
+//! completeness failures, and are not findings.
 //!
 //! Anti-goal: agreement *reports* disagreements; it never auto-merges,
 //! rewrites, or mutates either instance.
@@ -65,8 +66,8 @@ pub fn agree(a: &Model, b: &Model, names_a: &RowNames, names_b: &RowNames) -> Ve
             continue;
         }
         for (row_a, row_b, key) in matched_rows(&arrow.src, names_a, names_b) {
-            let value_a = cell(a, arrow_name, row_a);
-            let value_b = cell(b, arrow_name, row_b);
+            let value_a = value_name(names_a, &arrow.tgt, cell(a, arrow_name, row_a));
+            let value_b = value_name(names_b, &arrow.tgt, cell(b, arrow_name, row_b));
             if value_a == value_b {
                 continue;
             }
@@ -74,8 +75,8 @@ pub fn agree(a: &Model, b: &Model, names_a: &RowNames, names_b: &RowNames) -> Ve
                 entity: arrow.src.clone(),
                 key,
                 arrow: arrow_name.clone(),
-                value_a: value_name(names_a, &arrow.tgt, value_a),
-                value_b: value_name(names_b, &arrow.tgt, value_b),
+                value_a,
+                value_b,
             });
         }
     }

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- `catherine agree` compared reference cells by the target's position
+  in each document instead of by its row name (catherine-mko). A
+  reference re-pointed to a differently named row at the same position
+  passed silently, and the same row at a different position was a false
+  disagreement. Targets are now compared by presentation name on both
+  sides.
+
 ## [0.7.1] - 2026-12-02
 
 ### Fixed

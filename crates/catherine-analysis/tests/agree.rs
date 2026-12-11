@@ -106,6 +106,35 @@ fn conflicting_overlap_emits_a_witness() {
     assert_eq!(witness.value_b, Some(ident("o2")));
 }
 
+/// Projected values are compared as shared entities, by presentation
+/// name — never by dense position (catherine-mko). `p1` re-pointed from
+/// `o1` to `o2` disagrees even when both targets sit at position 0; `p1`
+/// pointing at `o2` on both sides agrees even when `o2`'s position
+/// differs between the sides.
+#[test]
+fn values_compare_by_presentation_name_not_position() {
+    let repointed = outcome(
+        r#"{"rows": {"person": ["p1"], "org": ["o1"]}, "tables": {"works_at": {"p1": "o1"}}}"#,
+        r#"{"rows": {"person": ["p1"], "org": ["o2"]}, "tables": {"works_at": {"p1": "o2"}}}"#,
+    );
+    assert_eq!(
+        repointed.len(),
+        1,
+        "a re-pointed reference disagrees: {repointed:?}"
+    );
+    assert_eq!(repointed[0].value_a, Some(ident("o1")));
+    assert_eq!(repointed[0].value_b, Some(ident("o2")));
+
+    let reordered = outcome(
+        r#"{"rows": {"person": ["p1"], "org": ["o1", "o2"]}, "tables": {"works_at": {"p1": "o2"}}}"#,
+        r#"{"rows": {"person": ["p1"], "org": ["o2"]}, "tables": {"works_at": {"p1": "o2"}}}"#,
+    );
+    assert!(
+        reordered.is_empty(),
+        "the same target at another position agrees: {reordered:?}"
+    );
+}
+
 /// The committed agreeing pair agrees: side B's extra `p3` row is
 /// partial overlap, and it emits nothing.
 #[test]
