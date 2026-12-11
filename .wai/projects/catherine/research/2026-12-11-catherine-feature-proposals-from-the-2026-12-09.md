@@ -40,6 +40,8 @@ Reading: the three surfaces implement three different relations. The joint check
 
 Defect found on the way: in the delete row, `a1.profile` moved from `pv1` to `pv2` and `agree` stayed silent. It compares reference targets by dense index (both rows are index 0); with `pv2` at index 1 it reports the disagreement. Filed as **`catherine-mko`** (P1 bug, repro in the ticket).
 
+After the fix (`cd54fcd`), `agree` in the delete row reports the re-pointed `a1.profile` (`pv1` ≠ `pv2`, exit 3). The deletion of `pv1` itself is still silent, because rows present on one side only count as agreement. So the conclusion stands: `agree` cannot state "no historical row disappears".
+
 ## P1 — Frozen facts: the append-only historical invariant (axis B)
 
 **Source:** `6b19f3e7` U4 — "changing a product must not silently change the facts behind yesterday's regulatory assessment".
@@ -97,7 +99,7 @@ U6 itself warns that a lens is "not automatically appropriate for translating be
 
 - **Differential extraction** (`6b1a06d3` U1, validator layer C). Compare two extractors' outputs over a shared sub-schema.
   - `agree` alone is blind to dropped records, the headline failure in `6b1a06d3` U1/U4 ("no page silently disappears", "silent content loss"). Pair it with a completeness side: the joint check (row sets must be equal) or identity-map naturality from a declared index object.
-  - Blocked by `catherine-mko` until that bug is fixed.
+  - Was blocked by `catherine-mko`; fixed in `cd54fcd`.
 - **Glued transition tables** (`6b1ab771`). Neither name-gluing nor the joint check states "A's outputs ⊆ B's inputs": the joint check demands equality, merge/agree ignore one-sided rows.
   - Model the interface explicitly as a total arrow `emit: AOutput → BInput` in a seam document, so an unaccepted output dangles.
   - Machine dynamics (bisimulation, feedback, reachability) stay refused, the same kind of refusal as Petri nets and LTL.
@@ -112,9 +114,10 @@ U6 itself warns that a lens is "not automatically appropriate for translating be
 | Verification game (`6b1a06d3` U5) | `bogart-i4sg` |
 | Sheaf/site machinery, temporal agreement, provenance semirings | refused rows in `docs/ref/expressibility-dispositions.md` |
 
-## `catherine-wan` re-scope (proposal, not applied)
+## `catherine-wan` re-scope (applied 2026-12-11)
 
-- Q1-Q3 (lens granularity in the process, mutation tooling, UNKNOWN in bd/wai gates) move to **charly-vibes/wai** (`~/para/areas/dev/gh/charly/wai`, bd-tracked). It owns the `tdd-ro5u` pipeline template (`docs/src/concepts/pipelines.md`, `docs/adr/0002-pipelines-are-core-workflow.md`).
-- Q4 (naming) stays in catherine. Use "spec lens" for the get/put concept, never bare "lens", and add a glossary note in `docs/THEORY.md` §7 that rule and pattern lenses are analysis views, not bidirectional lenses.
-- Catherine's own candidate from that thread is P2.
+- Q1-Q3 (lens granularity in the process, mutation tooling, UNKNOWN in bd/wai gates) moved to **charly-vibes/wai** as **`wai-roh2`**. wai owns the TDD → ro5u pipeline template: `tdd-ro5` in `.wai/resources/pipelines/tdd-ro5.toml`, installed as `tdd-ro5u` in kaya; see `docs/adr/0002-pipelines-are-core-workflow.md`.
+- Q4 (naming) stays in catherine: `catherine-wan` now covers only that. Use "spec lens" for the get/put concept, never bare "lens", and add a glossary note in `docs/THEORY.md` §7 that rule and pattern lenses are analysis views, not bidirectional lenses.
+- Catherine's own candidate from that thread is P2 (on hold, not part of `catherine-wan`).
+- `catherine-mko` (the `agree` defect found by the experiment) is fixed in `cd54fcd`, which unblocks the differential-extraction probe in P4.
 
