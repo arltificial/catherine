@@ -1964,3 +1964,74 @@
   - Each push attempt re-runs the full pre-push battery (~6-7 min); failed transfers burn the whole battery per attempt. Prefer one traced foreground push over blind loops.
   Exact next action: none owed for the release. If continuing: bd ready (kpn plan children, wiring follow-ups); resume Kani lane via catherine-6g2; openspec archive of add-diagram-surface when convenient; verus non-vacuity catherine-vvp unchanged.
   Previous entry: 66506a874f52e68578ff7440817b563b7fabdf4ff9009520e617333c52589274
+- 2026-12-11T20:29:18Z [id:59fc022d2a3de6efcb52469aa05ed3a4338a7f5b276afe4ae5a1c87d61757fde] (#ct-corpus-proposals) Format: 1
+  Timestamp: 2026-12-11T20:26:52Z
+  Repo: catherine (/var/home/sasha/para/areas/dev/gh/at/catherine)
+  Branch: main · HEAD 63ec61f · tree clean
+  Session: omp session id unknown (this chat)
+  
+  Task: catherine feature proposals from the 2026-12-09/10 CT corpus threads + the agree defect it surfaced + the catherine-wan re-scope.
+  
+  Objective: turn the verified corpus inventory (3 Bogart Evaluation chats + 1 Categorical State Machines chat + 6b1aadb9) into gated catherine feature proposals, and clear the defects/blockers found on the way.
+  
+  Current phase: proposals committed; follow-ups queued (research/design).
+  
+  State:
+  - Proposals note committed: .wai/projects/catherine/research/2026-12-11-catherine-feature-proposals-from-the-2026-12-09.md (3eb1906, updated 63ec61f). P1 frozen facts = identity-map naturality (inclusion) + backward query; gated on pre-registered H-P1 vs checksum/SQL baseline on >=3 bogart snapshot pairs (repo ../bogart, frozen corpora). P2 diff edit-scope on hold: diff --json is document-level; per-constraint attribution missing (machinery to evaluate: schema_diff/dropped.rs classify). P3 lens put deferred (trigger: bogart view write-back). P4 probes: differential extraction (agree + completeness side), transition-table seam via explicit total arrow emit: AOutput→BInput.
+  - catherine-mko FIXED in cd54fcd and closed: agree compares projected targets by presentation name, not dense position. Regression test values_compare_by_presentation_name_not_position; CHANGELOG Unreleased entry.
+  - catherine-wan re-scoped (Q4 naming only); parked note added, resume from 63ec61f. Q1-Q3 moved to wai-roh2 in charly-vibes/wai (bd, lane=design, est 180m). wai template is named tdd-ro5 (kaya installs tdd-ro5u).
+  - Rule-of-5 rev 2 verdict NEEDS_REVISION -> all findings addressed; TypeSafe REVIEW_REQUIRED on CORR-001/002 (confidence < 0.8) never explicitly accepted by the human.
+  
+  Exact next action: claim catherine-wan and do the naming decision + glossary note in docs/THEORY.md §7 (mdbook must build); then run experiment H-P1 over bogart snapshot pairs.
+  
+  Decisions/constraints:
+  - Nothing pushed; pushes need explicit authorization.
+  - Do NOT commit in charly-vibes/wai: unrelated uncommitted work by others (pipeline templates, gates.rs).
+  - VALUE.md gate: any new capability names its axis; constraint language does not widen without a pre-registered hypothesis vs a conventional baseline.
+  - Naming rule: never bare "lens" for the get/put concept; "spec lens".
+  
+  Authorization limits: local repo work only.
+  
+  Validation: at cd54fcd — cargo test -p catherine-analysis --test agree (5/5), clippy -D warnings, cargo fmt --check, pretender check --diff-only --mode gate, ah check: all green.
+  
+  Unresolved/blockers:
+  - README:33 promises epistemic label PROVED; EpistemicLabel (catherine-engine/src/findings.rs:16) has no Proved variant. Unfixed drift.
+  - H-P1 not run (needs bogart snapshot pairs).
+  - wan Q4 decision itself still open.
+  
+  Refs: bd catherine-wan (parked note, bd-primary), bd wai-roh2 (charly-vibes/wai), bd catherine-mko (closed). Previous entry: none.
+- 2026-12-11T20:43:53Z [id:51631bf053e60061603c2dfe4091758ae242080026fa10135a7df4d6d0c814d2] (#lens-naming-decision) Format: 1
+  Timestamp: 2026-12-11T20:43:53Z
+  Repo: catherine (/var/home/sasha/para/areas/dev/gh/at/catherine)
+  Branch: main · HEAD 22eceddba5 · clean except .whisper notes (this entry)
+  
+  Task: catherine-wan lens-naming decision (Q4) — claimed and completed this session (renew → execute → close).
+  
+  Objective: record the lens naming decision and the THEORY.md glossary note; close the ticket.
+  
+  Current phase: done (catherine-wan CLOSED).
+  
+  State:
+  - Decision: rule lens (P8) and pattern lens (PatternLens) stay as shipped analysis views; the MD-TDD get/put concept is named "spec lens", never bare "lens". Docs-only, no API change.
+  - Decision note: .wai/projects/catherine/research/2026-12-11-md-tdd-adoption-decisions.md (Q1–Q3 disposition → wai-roh2, charly-vibes/wai). Glossary note added to docs/THEORY.md §7.
+  - Commit 22eceddba5 on main (parent 63ec61f), scoped to the two docs files.
+  - The prior handoff entry's exact next action (claim catherine-wan, naming decision) is COMPLETE — do not redo it.
+  
+  Exact next action: none owed from this session. If continuing: run experiment H-P1 over bogart snapshot pairs (pre-registered vs checksum/SQL baseline; repo ../bogart, frozen corpora); or resume the Kani lane via catherine-6g2 / catherine-xdi (openspec add-kani-verification-lane 6/11, parked in_progress, unclaimed on main). catherine-5i1 is the only ready ticket.
+  
+  Decisions/constraints:
+  - Nothing pushed in catherine; pushes need explicit authorization.
+  - Do NOT commit in charly-vibes/wai: unrelated uncommitted work by others (pipeline templates, gates.rs).
+  - VALUE.md gate unchanged: constraint language does not widen without a pre-registered hypothesis vs a conventional baseline.
+  - Naming rule is now docs-canonical: never bare "lens" for the get/put concept; "spec lens".
+  
+  Authorization limits: local repo work only.
+  
+  Validation: mdbook build clean; ah check 0 structural / 0 execution (contract tests skipped). No cargo tests run — docs-only change, none touched.
+  
+  Unresolved/blockers (unchanged from prior handoff):
+  - README:33 promises epistemic label PROVED; EpistemicLabel (catherine-engine/src/findings.rs:16) has no Proved variant.
+  - TypeSafe REVIEW_REQUIRED on CORR-001/002 (confidence < 0.8) never explicitly accepted by the human.
+  - H-P1 not run (needs bogart snapshot pairs).
+  
+  Refs: bd catherine-wan (closed; completion note is bd-primary); prior session entry 59fc022d2a3de6efcb52469aa05ed3a4338a7f5b276afe4ae5a1c87d61757fde (#ct-corpus-proposals) — its next action is now done, entry not superseded (different task). Previous entry: none.
