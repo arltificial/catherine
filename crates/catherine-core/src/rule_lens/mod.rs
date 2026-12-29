@@ -41,6 +41,6 @@ pub use equivalence::{equivalence, EquivalenceOutcome};
 mod authority;
 
 pub use authority::{
-    accept, accept_majority, conjunction, AuthorityRule, ClaimSupport, Decision, MajorityRule,
-    SourceId,
+    accept, accept_majority, conjunction, status, AuthorityRule, ClaimStatus, ClaimSupport,
+    Decision, MajorityRule, SourceId,
 };

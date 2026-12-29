@@ -12,7 +12,11 @@
 //! confirmed(A∧B) = confirmed(A) ∩ confirmed(B), denied(A∧B) =
 //! denied(A) ∪ denied(B)), [`MajorityRule`] + [`accept_majority`] (the
 //! counterexample fixture — never a sound acceptance rule), and
-//! [`Decision`] (the three arms Accepted/Rejected/Untested).
+//! [`Decision`] (the three arms Accepted/Rejected/Untested) — plus
+//! [`ClaimStatus`] + [`status`] (the claim-status triad established /
+//! unknown / conflict over the same record, refuted deliberately
+//! unrepresentable: beads `catherine-25y`, design note
+//! `docs/design/claim-status-quad-2026-12-29.md`).
 //!
 //! Rationale: acceptance must distribute over conjunction —
 //! accept(A AND B) = accept(A) AND accept(B) — or per-claim and joint
@@ -24,7 +28,8 @@
 //! conjunction lacks majority support). No sheaf/site machinery is
 //! added: the expressibility row `sheaf-site-machinery` stays `gap`.
 //! This is a stub surface: every body is `todo!`, red-gated by
-//! `tests/authority_rule_red.rs` until the kernel implements it.
+//! `tests/authority_rule_red.rs` and `tests/claim_status_red.rs`
+//! until the kernel implements them.
 
 use crate::model::Ident;
 use std::collections::BTreeSet;
@@ -131,4 +136,48 @@ pub fn accept(rule: &AuthorityRule, claim_support: &ClaimSupport) -> Decision {
 pub fn accept_majority(rule: &MajorityRule, claim_support: &ClaimSupport) -> Decision {
     let _ = (rule, claim_support);
     todo!("docs/design/authority-rules-2026-12-29.md §The majority counterexample")
+}
+
+/// The status of a claim record under an authority rule: the serving
+/// quad (established/refuted/unknown/conflict — Claude session 98fe9118
+/// t3) mapped onto what the kernel can honestly name. Exactly three
+/// variants are constructible — `Refuted` does not exist and must
+/// never: refuting requires declared-complete sources, the kernel
+/// declares no source complete, and `Decision::Rejected` is one
+/// recorded refusal with the others possibly silent — incomplete
+/// negative evidence, not exhaustion. Silence never counts as a
+/// negative (beads `catherine-25y`, design note
+/// `docs/design/claim-status-quad-2026-12-29.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClaimStatus {
+    /// Every required source confirmed (`accept == Accepted`, the
+    /// empty-required vacuous rule included).
+    Established,
+    /// No denial with a required stance missing (`accept == Untested`),
+    /// or a denial with no confirmation on record — an open question,
+    /// never a settled negative.
+    Unknown,
+    /// The required sources disagree: at least one required source
+    /// confirmed and at least one required source denied, so `accept`
+    /// returns `Rejected` for a reason the acceptance arm alone hides.
+    Conflict,
+}
+
+/// Classify a claim record under the named-source all-must-confirm
+/// rule: `accept` refined by one recorded bit (design note §The
+/// classification law). `Established` ⇔ `accept == Accepted`;
+/// `Conflict` ⇔ `accept == Rejected` ∧ some required source confirmed;
+/// `Unknown` otherwise — a denial without any confirmation is not
+/// refutation, it is an open question. Conflict is a property of the
+/// record, evaluated before acceptance, scoped to `requires_sources`;
+/// it does not distribute over [`conjunction`] (statuses classify
+/// records; acceptance composes them).
+///
+/// todo: implement per
+/// docs/design/claim-status-quad-2026-12-29.md §The classification
+/// law; the red tests pin the law rows and the non-distribution of
+/// conflict.
+pub fn status(rule: &AuthorityRule, claim_support: &ClaimSupport) -> ClaimStatus {
+    let _ = (rule, claim_support);
+    todo!("docs/design/claim-status-quad-2026-12-29.md §The classification law")
 }
