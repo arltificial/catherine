@@ -2035,3 +2035,28 @@
   - H-P1 not run (needs bogart snapshot pairs).
   
   Refs: bd catherine-wan (closed; completion note is bd-primary); prior session entry 59fc022d2a3de6efcb52469aa05ed3a4338a7f5b276afe4ae5a1c87d61757fde (#ct-corpus-proposals) — its next action is now done, entry not superseded (different task). Previous entry: none.
+- 2026-12-29T23:53:41Z [id:4a2408e441567bdcd3798779d8fe0c3d7d2a87b07613a329801832461fa57dad] (#resume-spike-waves) Format: 1
+  UTC: 2026-12-29T23:55:00Z
+  Repo: at/catherine (local path /var/home/sasha/para/areas/dev/gh/at/catherine; no push this session — repo policy: push needs explicit authorization)
+  Branch: main @ efd5a68 (clean tree; only untracked turu usage telemetry)
+  Session: omp session id not exposed in-session; 2026-12-29 20:51-23:55 work block, log entry in areas/jornal areas/log/2026/2026-12/2026-12-29.md (Session:20:51)
+  
+  Task: implement the two design-spike waves opened today, then the parked fork.
+  
+  Objective: land openspec changes add-claim-status-quad and add-sql-check-emitter (specs + tasks committed at HEAD; both validate --strict; beads tickets 25y/g8z CLOSED — the specs are the continuation artifacts, bd annotations record the acceptance reinterpretations).
+  
+  Phase: design complete, RED gates planted (claim_status_red 3 + emit_sql_red 3, #[ignore]d, tree green); implementation not started.
+  
+  Exact next action: claim or start add-claim-status-quad tasks 1-2 (implement ClaimStatus/status() per docs/design/claim-status-quad-2026-12-29.md §The classification law; un-ignore tests/claim_status_red.rs), then tasks 3-6 (vacuity warning + the vacuous-clean-instances row flip IN THE SAME CHANGE — flip protocol). Alternative lane: add-sql-check-emitter tasks 1-3 (pin fixtures + DIGESTS.sha256, rusqlite dev-dep, un-ignore emit_sql_red.rs). Design notes are authoritative; both reference the TypeSafe-verified review follow-ups.
+  
+  Decisions/constraints: refuted stays unrepresentable (no variant, ever); no sixth finding kind; conflict = required-set disagreement, non-distributive; emitter = static codegen, vanilla SQLite, no runtime kernel dep, no runtime SQLite dep (rusqlite dev-only); exit stays 0 for the vacuity warning (non-answer, never failure).
+  
+  Ownership: bd ready shows catherine-5i1/25y?/g8z? — 25y and g8z closed today; remaining ready: catherine-5i1 (P3 routing investigation). in_progress on main: catherine-6g2 (P1, lease expired 2026-11-24, parked note is bd-primary) + catherine-xdi (P2 lane shell).
+  
+  Validation run at close: clippy -p catherine-core --all-targets clean; ah check 0/0; openspec --strict both valid; red gates 3+3 ignored 0 failed. Full suite not run this session.
+  
+  Unresolved/blockers: pretender strict pre-existing hotspots (recurring, documented); prior session's unresolved items carried: README:33 promises PROVED label (EpistemicLabel has no Proved variant); H-P1 experiment not run (needs bogart snapshot pairs); TypeSafe REVIEW_REQUIRED severities from both of today's reviews never explicitly accepted by the human.
+  
+  Fork for next session: (a) add-claim-status-quad implementation, (b) add-sql-check-emitter implementation, (c) Kani lane 6g2 task 3 provocation pass, (d) H-P1 experiment over bogart snapshots. None blocking; pick by priority — 6g2 is P1.
+  
+  Refs: bd catherine-6g2 parked note (bd-primary for the lane); bd catherine-25y/g8z close notes; docs/design/{claim-status-quad,sql-check-emitter}-2026-12-29.md; ops facts routed today to repo env.md (#pretender red-gate authoring, bd export stdout). Previous entry: none (new topic).
