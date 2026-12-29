@@ -1,5 +1,20 @@
 # Authority rules over source-tagged claims (beads `catherine-vgp`)
 
+Purpose: pin the acceptance-rule kernel surface for source-tagged
+claims before it exists — which rule shapes are sound and why.
+
+Responsibilities: define the claim-support record and its conjunction
+composition law, state the acceptance law (acceptance distributes over
+conjunction), and fix the API (`SourceId`, `ClaimSupport`,
+`AuthorityRule`, `MajorityRule`, `Decision`, `conjunction`, `accept`,
+`accept_majority`) with per-decision semantics.
+
+Rationale: without distribution, a checker clearing two claims
+separately can still sink their conjunction, so per-claim and joint
+verdicts disagree; the exhaustive 3-source check leaves only the
+named-source all-must-confirm family, with the majority rule kept as
+its counterexample fixture.
+
 Date: 2026-12-29. Scope: a minimal acceptance-rule kernel surface in
 `crates/catherine-core/src/rule_lens/authority.rs`, red-gated by
 `crates/catherine-core/tests/authority_rule_red.rs`.
@@ -156,6 +171,14 @@ them):
 
 Sets are `BTreeSet` so decisions are order-free and reproducible, per
 the kernel's no-`HashMap`-in-data discipline.
+
+## Edge cases and limitations
+
+Constructors must enforce `confirmed ∩ denied = ∅` — a source recorded
+in both sets is a fourth stance the design excludes; if one ever occurs
+it counts as unconfirmed (neither), and `accept_majority` must not
+count it as a confirmation vote. Enforcement of this invariant lands in
+the implementing wave, not this note.
 
 ## Public-surface discipline
 

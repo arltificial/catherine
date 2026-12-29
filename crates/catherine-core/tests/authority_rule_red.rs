@@ -86,6 +86,11 @@ fn majority_approved_pair_with_unsupported_conjunction_rejects() {
         Decision::Rejected,
         "majority of both conjuncts, yet the conjunction lacks majority support"
     );
+    assert_eq!(
+        accept_majority(&rule, &support(&[], &[])),
+        Decision::Untested,
+        "quorum still reachable via silent pool members: an explicit non-answer"
+    );
 }
 
 /// The all-must-confirm rule accepts exactly the named-source

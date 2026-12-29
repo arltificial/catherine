@@ -36,6 +36,11 @@ pub struct SourceId(pub String);
 /// A claim's stance record: which sources confirmed it, which denied
 /// it, and (by absence from both sets) which have no recorded stance.
 /// Composition under [`conjunction`] is the design note's formal law.
+///
+/// Constructors must enforce `confirmed ∩ denied = ∅` — a source in
+/// both sets is a fourth stance the design excludes; if one ever occurs
+/// it counts as unconfirmed (neither), and accept_majority must not
+/// count it as a confirmation vote.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClaimSupport {
     /// Sources that confirmed the claim.
@@ -97,6 +102,7 @@ pub enum Decision {
 /// statement; the red tests pin the law accept(A∧B) = accept(A) ∧
 /// accept(B) for the all-must-confirm rule only.
 pub fn conjunction(left: &ClaimSupport, right: &ClaimSupport) -> ClaimSupport {
+    let _ = (left, right);
     todo!("docs/design/authority-rules-2026-12-29.md §Formal statement")
 }
 
@@ -110,6 +116,7 @@ pub fn conjunction(left: &ClaimSupport, right: &ClaimSupport) -> ClaimSupport {
 /// shape; the soundness theorem (acceptance distributes over
 /// conjunction) is the design note's exhaustive check over 3 sources.
 pub fn accept(rule: &AuthorityRule, claim_support: &ClaimSupport) -> Decision {
+    let _ = (rule, claim_support);
     todo!("docs/design/authority-rules-2026-12-29.md §API shape")
 }
 
@@ -122,5 +129,6 @@ pub fn accept(rule: &AuthorityRule, claim_support: &ClaimSupport) -> Decision {
 /// quorum, `Rejected` when quorum is unreachable even if every silent
 /// pool member confirmed, `Untested` otherwise.
 pub fn accept_majority(rule: &MajorityRule, claim_support: &ClaimSupport) -> Decision {
+    let _ = (rule, claim_support);
     todo!("docs/design/authority-rules-2026-12-29.md §The majority counterexample")
 }
