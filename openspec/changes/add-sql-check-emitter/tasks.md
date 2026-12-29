@@ -11,8 +11,10 @@ add-sql-check-emitter --strict`, `ah check`.
 - [ ] 1. Pin the fixtures: copy `norm_mutation_schema.ct.json` (base,
       format 1.6) and `norm_mutation_schema_red.ct.json` (seeded
       citation mismatch) into
-      `crates/catherine-cli/tests/fixtures/emit_sql/`, recording
-      source digests beside them (design Decision 5).
+      `crates/catherine-cli/tests/fixtures/emit_sql/`, recording the
+      source digests in
+      `crates/catherine-cli/tests/fixtures/emit_sql/DIGESTS.sha256`
+      (one `sha256sum` line per pinned file; design Decision 5).
 - [ ] 2. Add `rusqlite` as a dev-dependency (workspace test target
       only) and un-ignore `crates/catherine-core/tests/emit_sql_red.rs`:
       RED — the parity assertions fail against the `todo!` stub.
@@ -51,8 +53,17 @@ add-sql-check-emitter --strict`, `ah check`.
 
 - [ ] 8. Wire `catherine emit-sql <model>` (stdout, exit ladder: 0 on
       emission, 1 labeled refusal); determinism test: two emissions
-      byte-identical, including a round-trip of an id containing
-      quotes.
+      byte-identical within one process, byte-identical across two
+      independent `catherine emit-sql` processes (run both, diff the
+      bytes), and a round-trip of an id containing quotes.
 - [ ] 9. Full gates green: `cargo test` (cli + analysis query_parity),
       `just ci`; `openspec validate add-sql-check-emitter --strict`;
       `ah check`.
+- [ ] 10. Vocabulary cross-check: one assertion test pinning the
+      report triad to the claim-status arms — `holds` ↔
+      `ClaimStatus::Established`, `fails` ↔ `ClaimStatus::Conflict`,
+      `untested` ↔ `ClaimStatus::Unknown` — so the two vocabularies
+      the design notes declare shared cannot drift apart
+      (rule-of-5 DRAFT-001; the mapping prose lives in
+      `docs/design/sql-check-emitter-2026-12-29.md` §The verdict
+      triad).

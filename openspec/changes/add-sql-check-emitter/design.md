@@ -46,7 +46,9 @@ emitter and the fixture pins land.
 
 The two aleandro documents are copied into
 `crates/catherine-cli/tests/fixtures/emit_sql/` (base and red) with
-their source digests recorded beside them; the pinned input is the
+their source digests recorded in
+`crates/catherine-cli/tests/fixtures/emit_sql/DIGESTS.sha256`; the
+pinned input is the
 format-1.6 base document, and the red variant carries the seeded
 citation mismatch. Copies, not references: the emitter's gate must run
 on any checkout without the sibling workspace.

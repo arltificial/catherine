@@ -33,6 +33,14 @@ otherwise. A `Refuted` arm SHALL NOT exist.
 - **THEN** `status` returns `Established` and `accept` returns
   `Accepted`
 
+#### Scenario: the vacuous rule establishes despite outside denial
+
+- **WHEN** a rule's `requires_sources` is empty and some source is
+  recorded denied without being required
+- **THEN** `accept` returns `Accepted` and `status` returns
+  `Established` — stances of sources outside the required set never
+  contribute (the red gate's law-table row 5)
+
 #### Scenario: conflict does not distribute over conjunction
 
 - **WHEN** claim A's record conflicts (s1 confirmed, s2 denied) and
