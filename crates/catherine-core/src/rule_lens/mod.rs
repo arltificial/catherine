@@ -37,3 +37,10 @@ pub use analysis::{
 };
 pub use domain::{evaluate, RuleDomain, RuleDomainError, RuleInput};
 pub use equivalence::{equivalence, EquivalenceOutcome};
+
+mod authority;
+
+pub use authority::{
+    accept, accept_majority, conjunction, AuthorityRule, ClaimSupport, Decision, MajorityRule,
+    SourceId,
+};
