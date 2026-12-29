@@ -17,6 +17,7 @@
 pub mod canonical;
 pub mod checks;
 pub mod composition;
+pub mod emit_sql;
 pub mod error;
 pub mod findings;
 pub mod hash;
