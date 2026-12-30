@@ -7,13 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
+## [0.8.0] - 2026-12-30
 
-- serde_json bumped to 1.0.157 in the lockfile, clearing
-  RUSTSEC-2026-0649 / RUSTSEC-2026-0650 / RUSTSEC-2026-0659. RUSTSEC-2026-0650
-  (stack overflow parsing `Value` from untrusted input) is this CLI's
-  exposure — `catherine` parses arbitrary `.ct.json` documents; the
-  RawValue surface of RUSTSEC-2026-0649 is unused by the workspace.
+### Added
+
+- Declared completeness (format 1.10, catherine-02d): `instance.completeness`
+  declares which objects' documented rows are the whole world — a closed-world
+  set. `catherine agree` treats a row present on the declaring side only as a
+  **witnessed absence** naming the missing key and the declaring side, instead
+  of silent agreement. Empty declarations are hash-neutral: pre-1.10 documents
+  hash identically.
+- Consistency radius (format 1.11, catherine-s3t): `instance.scales` declares a
+  per-arrow pseudometric (integer value over a divisor). `catherine agree`
+  grades near-matches instead of reading exact agreement as silence: the JSON
+  envelope gains `consistency_radius` plus a `radius_breakdown` naming the
+  maximum-distance field, and the human report prints
+  `consistency radius: … (max field: …)`. Scales are additive and hash-neutral
+  when absent.
+- Obstruction reports over the agreement and composition surfaces
+  (catherine-gfp, catherine-svn): when gluing fails, the CLI now reports the
+  failed-gluing families themselves — which entities, arrows and declaration
+  kinds contradict, with a count per family — instead of an empty outcome. The
+  composition families renderer prints the same shape over the composition
+  surfaces.
 
 ### Fixed
 
@@ -23,6 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   passed silently, and the same row at a different position was a false
   disagreement. Targets are now compared by presentation name on both
   sides.
+
+### Security
+
+- serde_json bumped to 1.0.157 in the lockfile, clearing
+  RUSTSEC-2026-0649 / RUSTSEC-2026-0650 / RUSTSEC-2026-0659. RUSTSEC-2026-0650
+  (stack overflow parsing `Value` from untrusted input) is this CLI's
+  exposure — `catherine` parses arbitrary `.ct.json` documents; the
+  RawValue surface of RUSTSEC-2026-0649 is unused by the workspace.
 
 ## [0.7.1] - 2026-12-02
 
