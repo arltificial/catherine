@@ -12,7 +12,9 @@
 
 use super::errors::LabeledError;
 use super::CLI_VERSION;
+use catherine_analysis::obstructions::Family;
 use catherine_core::checks::ExecutionScope;
+use catherine_core::model::Ident;
 use catherine_core::findings::Finding;
 use genesis::envelope::{Envelope, EnvelopeKind, ErrorResult, RemediationEntry, Warning};
 use serde::Serialize;
@@ -52,7 +54,7 @@ pub fn findings_envelope<'a>(
 /// plus an additive `source` list naming the documents that declared the
 /// violated constraint and its referenced paths. Absent for
 /// single-document runs.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct SourcedFinding {
     #[serde(flatten)]
     pub finding: Finding,
@@ -69,8 +71,44 @@ pub struct SourcedFinding {
 #[derive(Serialize)]
 pub struct SourcedFindingsData {
     pub findings: Vec<SourcedFinding>,
+    /// The failed-gluing families over the anchored findings (beads
+    /// `catherine-gfp` convention, `catherine-svn` surface) — skipped
+    /// when empty, so every pre-existing envelope stays byte-identical.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub obstructions: Vec<FamilyDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scope: Option<ExecutionScope>,
+}
+
+/// The wire shape of one family over the composition's findings: the
+/// shared object the conflicts cluster on, the member count, the
+/// distinct arrows involved, and the member findings in walk order.
+#[derive(Serialize)]
+pub struct FamilyDto {
+    pub entity: String,
+    pub count: usize,
+    pub arrows: Vec<String>,
+    pub members: Vec<SourcedFinding>,
+}
+
+impl FamilyDto {
+    /// The DTO for each family, entities and arrows copied out of the
+    /// schema borrows, members cloned (the findings are small).
+    pub fn vec<'a>(families: &[Family<'a, Ident, SourcedFinding>]) -> Vec<FamilyDto> {
+        families
+            .iter()
+            .map(|family| FamilyDto {
+                entity: family.entity.0.clone(),
+                count: family.count,
+                arrows: family
+                    .arrows
+                    .iter()
+                    .map(|arrow| arrow.0.clone())
+                    .collect(),
+                members: family.members.iter().map(|member| (*member).clone()).collect(),
+            })
+            .collect()
+    }
 }
 
 /// The multi-document findings envelope: the same kind and warnings
@@ -78,13 +116,18 @@ pub struct SourcedFindingsData {
 /// every finding the glue can attribute.
 pub fn sourced_findings_envelope(
     findings: Vec<SourcedFinding>,
+    obstructions: Vec<FamilyDto>,
     scope: Option<ExecutionScope>,
     warnings: Vec<Warning>,
 ) -> Envelope<SourcedFindingsData> {
     Envelope::success(
         CLI_VERSION,
         EnvelopeKind::Check,
-        SourcedFindingsData { findings, scope },
+        SourcedFindingsData {
+            findings,
+            obstructions,
+            scope,
+        },
         warnings,
         Vec::new(),
     )

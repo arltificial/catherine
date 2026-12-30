@@ -21,8 +21,9 @@ use super::print_run_warnings;
 use crate::composition::warn_duplicate_inputs;
 use crate::dispatch::Ctx;
 use crate::run::{load_model_with_rows, write_envelope};
+use catherine_core::model::Ident;
 use catherine_analysis::agree::{self, Absence, Disagreement, Side};
-use catherine_analysis::obstructions::{self, Obstruction};
+use catherine_analysis::obstructions::{self, Family, Obstruction};
 use catherine_analysis::radius::{self, RadiusReport};
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use std::io::Write;
@@ -283,7 +284,10 @@ fn render_absences(absences: &[Absence], a_path: &str, b_path: &str) -> Vec<Stri
 /// The §5 obstruction lines: one per family, naming the shared object,
 /// the member count, and the distinct arrows involved. Zero conflicts
 /// render no lines — the empty report lives in the `--json` envelope.
-fn render_obstructions(families: &[Obstruction<'_>]) -> Vec<String> {
+/// Generic over the member type: the agree surface renders its
+/// disagreement witnesses, the composition surface its anchored
+/// findings (beads `catherine-gfp`, `catherine-svn`).
+pub(crate) fn render_obstructions<T>(families: &[Family<'_, Ident, T>]) -> Vec<String> {
     families
         .iter()
         .map(|family| {
@@ -324,5 +328,4 @@ fn value(value: Option<&Ident>) -> &str {
     value.map(|ident| ident.0.as_str()).unwrap_or("undefined")
 }
 
-use catherine_core::model::Ident;
 use serde::Serialize;

@@ -1,0 +1,24 @@
+{
+  "format_version": "1.11",
+  "schema": {
+    "objects": ["Amendment", "Date"],
+    "arrows": [
+      {"name": "signing_date", "src": "Amendment", "tgt": "Date"},
+      {"name": "next_date", "src": "Date", "tgt": "Date"}
+    ],
+    "equations": [
+      {
+        "lhs": ["next_date", "next_date"],
+        "rhs": ["next_date"],
+        "rationale": "IDEMPOTENCE: the successor closure is idempotent",
+        "status": "accepted"
+      }
+    ]
+  },
+  "instance": {
+    "rows": {"Date": ["d20261215", "d20261216"]},
+    "tables": {
+      "next_date": {"d20261215": "d20261216", "d20261216": "d20261215"}
+    }
+  }
+}

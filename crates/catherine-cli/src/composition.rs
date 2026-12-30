@@ -29,6 +29,7 @@ use catherine_core::findings::{DomainQuestion, Finding, FindingKind, ViolationWi
 use catherine_core::model::{Ident, Schema};
 use std::io::Write;
 
+pub mod families;
 pub mod merge;
 
 /// Read, parse, and glue every input path once. Read failures are
@@ -340,11 +341,21 @@ pub(crate) fn emit_findings(
     ctx: &mut Ctx<'_, impl Write, impl Write>,
 ) -> i32 {
     let attributed = sourced(findings.to_vec(), glued);
+    let families = families::families(&glued.schema, &attributed);
+    let dtos = render::FamilyDto::vec(&families);
     if ctx.json {
-        let envelope = render::sourced_findings_envelope(attributed, scope, ctx.take_warnings());
+        let envelope = render::sourced_findings_envelope(
+            attributed,
+            dtos,
+            scope,
+            ctx.take_warnings(),
+        );
         crate::run::write_envelope(&envelope, ctx.stdout, ctx.stderr, "findings");
     } else if !ctx.quiet {
         for line in render_sourced(&attributed, &glued.schema) {
+            let _ = writeln!(ctx.stdout, "{line}");
+        }
+        for line in crate::runners::agree::render_obstructions(&families) {
             let _ = writeln!(ctx.stdout, "{line}");
         }
     }

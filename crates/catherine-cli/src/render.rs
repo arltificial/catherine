@@ -60,7 +60,7 @@ pub use crate::render::envelope::{
     config_warning, duplicate_document_warning, empty_composition_warning, error_envelope,
     findings_envelope, missing_instance_map_warning, sourced_findings_envelope,
     unknown_follow_warning, unknown_rows_warning, unresolved_naturality_square_warning,
-    FindingsData, SourcedFinding, SourcedFindingsData,
+    FamilyDto, FindingsData, SourcedFinding, SourcedFindingsData,
 };
 pub use crate::render::errors::LabeledError;
 pub(crate) use crate::render::migrate::lost_line;

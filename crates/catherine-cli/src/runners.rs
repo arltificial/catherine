@@ -28,7 +28,7 @@ use genesis::envelope::Warning;
 use std::collections::BTreeMap;
 use std::io::Write;
 
-mod agree;
+pub(crate) mod agree;
 mod naturality;
 mod naturality_errors;
 mod query;

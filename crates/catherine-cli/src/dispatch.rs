@@ -12,6 +12,7 @@ use catherine_core::findings::EpistemicLabel;
 use genesis::envelope::Warning;
 use std::io::Write;
 
+use catherine_analysis::obstructions::{cluster, Entry};
 use crate::composition;
 use crate::{agree, cli, diagram, diff, migrate, naturality, pattern, rules, run, runners};
 
@@ -47,6 +48,7 @@ fn merge_command(left: &str, right: &str, ctx: &mut Ctx<'_, impl Write, impl Wri
     match composition::merge::run(left, right) {
         Ok(outcome) => {
             render_merge_cells(&outcome, ctx.stdout);
+            render_merge_families(&outcome.cells, ctx.stdout);
             if let Some(glued) = &outcome.glued {
                 let _ = writeln!(
                     ctx.stdout,
@@ -62,6 +64,30 @@ fn merge_command(left: &str, right: &str, ctx: &mut Ctx<'_, impl Write, impl Wri
             let _ = writeln!(ctx.stderr, "{}", err.positioned_message());
             1
         }
+    }
+}
+
+/// The merge surface's family summary: the UNKNOWN cells cluster by
+/// their witness entity (beads `catherine-svn`); a schema conflict
+/// names the identity, not an arrow, so no arrows are listed.
+fn render_merge_families(cells: &[composition::merge::MergeCell], stdout: &mut impl Write) {
+    let families = cluster(cells.iter().map(|cell| Entry {
+        entity: &cell.witness.entity,
+        arrows: Vec::new(),
+        member: cell,
+    }));
+    for family in &families {
+        let noun = if family.count == 1 {
+            "cell"
+        } else {
+            "cells"
+        };
+        let _ = writeln!(
+            stdout,
+            "obstruction family {}: {n} unresolved merge {noun}",
+            family.entity,
+            n = family.count,
+        );
     }
 }
 
