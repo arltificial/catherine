@@ -336,7 +336,7 @@ pub(super) fn obj<const N: usize>(entries: [(&str, Value); N]) -> Value {
     obj_vec(entries.into_iter().collect())
 }
 
-fn obj_vec(entries: Vec<(&str, Value)>) -> Value {
+pub(super) fn obj_vec(entries: Vec<(&str, Value)>) -> Value {
     Value::Object(
         entries
             .into_iter()

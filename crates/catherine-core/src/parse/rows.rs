@@ -77,6 +77,58 @@ pub(super) fn check_rows(
     Ok(row_index)
 }
 
+/// The declared closed-world sets (`instance.completeness`, format 1.10,
+/// openspec change `add-declared-completeness`): object names whose
+/// declared row sets are the complete set. Every name must be a declared
+/// schema object and a well-formed ident; a repeated name is a duplicate
+/// declaration, never a silent dedup (tolerance inside an accepted
+/// version could only hide typos); an absent or empty list is `None`
+/// (hash-neutral). Stored sorted — file order is presentation.
+pub(super) fn check_completeness(
+    instance: &super::schema::RawInstance,
+    objects: &BTreeMap<Ident, ()>,
+    spans: &super::spans::Spans,
+) -> Result<Option<crate::model::Completeness>, crate::error::ParseError> {
+    let names = &instance.completeness;
+    if names.is_empty() {
+        return Ok(None);
+    }
+    let mut declared = std::collections::BTreeSet::new();
+    for (i, name) in names.iter().enumerate() {
+        check_declaration_name(i, name, objects, spans)?;
+        if !declared.insert(Ident(name.clone())) {
+            return Err(spans.semantic(
+                &format!("/instance/completeness/{i}"),
+                crate::error::ErrorCode::DuplicateIdent,
+                format!("duplicate completeness declaration `{name}`"),
+            ));
+        }
+    }
+    Ok(Some(crate::model::Completeness {
+        objects: declared,
+    }))
+}
+
+/// One completeness name: ident charset, then declaredness — the
+/// declaration may only name schema objects.
+fn check_declaration_name(
+    index: usize,
+    name: &str,
+    objects: &BTreeMap<Ident, ()>,
+    spans: &super::spans::Spans,
+) -> Result<(), crate::error::ParseError> {
+    let node = format!("/instance/completeness/{index}");
+    super::schema::check_ident(spans, &node, name)?;
+    if !objects.contains_key(&Ident(name.to_string())) {
+        return Err(spans.syntax_key(
+            "/instance/completeness",
+            name,
+            format!("instance completeness names undeclared object `{name}`"),
+        ));
+    }
+    Ok(())
+}
+
 /// One object's rows: ident charset + duplicate check, then dense ids in
 /// sorted-name order.
 fn row_ids(

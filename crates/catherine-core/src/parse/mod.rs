@@ -56,8 +56,10 @@ mod subobject;
 mod tables;
 
 use crate::error::{ErrorCode, ParseError, SemanticError};
-use crate::model::{Arrow, Coproduct, Equation, Ident, Key, Model, Order, Pullback, RowId};
-use rows::check_rows;
+use crate::model::{
+    Arrow, Completeness, Coproduct, Equation, Ident, Key, Model, Order, Pullback, RowId,
+};
+use rows::{check_completeness, check_rows};
 pub use rows::RowNames;
 pub use schema::{KNOWN_MINOR, KNOWN_VERSION_HINT};
 
@@ -178,6 +180,7 @@ struct CheckedSections {
     pending: Option<PendingEquations>,
     row_index: BTreeMap<String, BTreeMap<String, RowId>>,
     values: BTreeMap<Ident, Vec<Option<RowId>>>,
+    completeness: Option<Completeness>,
     structure: RawStructure,
 }
 
@@ -225,7 +228,8 @@ fn check_sections(
             defer_equations,
         },
     )?;
-    let (row_index, values, structure) = checked_data_sections(sections, &objects, &arrows)?;
+    let (row_index, values, completeness, structure) =
+        checked_data_sections(sections, &objects, &arrows)?;
     Ok(CheckedSections {
         objects,
         arrows,
@@ -233,12 +237,13 @@ fn check_sections(
         pending,
         row_index,
         values,
+        completeness,
         structure,
     })
 }
 
 /// The instance and structural sections' results, in check order.
-type DataSections = (RowIndex, Values, RawStructure);
+type DataSections = (RowIndex, Values, Option<Completeness>, RawStructure);
 
 /// The instance and structural sections over the schema's checked
 /// objects and arrows: rows, value tables, keys, coproducts, pullbacks,
@@ -248,7 +253,8 @@ fn checked_data_sections(
     objects: &BTreeMap<Ident, ()>,
     arrows: &BTreeMap<Ident, Arrow>,
 ) -> Result<DataSections, ParseError> {
-    let (row_index, values) = checked_instance(sections, objects, arrows, sections.spans)?;
+    let (row_index, values, completeness) =
+        checked_instance(sections, objects, arrows, sections.spans)?;
     let structure = check_structure(
         sections.schema,
         &Decl {
@@ -257,7 +263,7 @@ fn checked_data_sections(
             spans: sections.spans,
         },
     )?;
-    Ok((row_index, values, structure))
+    Ok((row_index, values, completeness, structure))
 }
 
 /// The instance's object → row → declared id table (dense-sorted ids).
@@ -272,7 +278,7 @@ fn checked_instance(
     objects: &BTreeMap<Ident, ()>,
     arrows: &BTreeMap<Ident, Arrow>,
     spans: &Spans,
-) -> Result<(RowIndex, Values), ParseError> {
+) -> Result<(RowIndex, Values, Option<Completeness>), ParseError> {
     let row_index = check_rows(sections.instance, objects, spans)?;
     let values = check_tables(
         sections.instance,
@@ -282,7 +288,8 @@ fn checked_instance(
             spans,
         },
     )?;
-    Ok((row_index, values))
+    let completeness = check_completeness(sections.instance, objects, spans)?;
+    Ok((row_index, values, completeness))
 }
 
 /// The structural checks over the same (schema, objects, arrows)

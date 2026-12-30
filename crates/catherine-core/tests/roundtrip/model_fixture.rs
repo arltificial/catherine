@@ -160,6 +160,7 @@ fn build_model(drawn: &Drawn<'_>) -> Model {
         schema_map: None,
         rule_presentation: None,
         instance_map: None,
+        completeness: None,
     }
 }
 

@@ -21,13 +21,15 @@ use super::print_run_warnings;
 use crate::composition::warn_duplicate_inputs;
 use crate::dispatch::Ctx;
 use crate::run::{load_model_with_rows, write_envelope};
-use catherine_analysis::agree::{self, Disagreement};
+use catherine_analysis::agree::{self, Absence, Disagreement, Side};
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use std::io::Write;
 
 /// Run the agreement check. Partial overlap is the point — one-sided
-/// rows are silence, mismatches are witnesses; any disagreement exits
-/// through the violation class (3).
+/// rows are silence, mismatches are witnesses; a row the counterpart
+/// names that a declared-complete set lacks is a witnessed absence
+/// (openspec change `add-declared-completeness`). Any disagreement or
+/// absence exits through the violation class (3).
 pub fn run_agree(
     model_path: &str,
     second_path: &str,
@@ -43,25 +45,40 @@ pub fn run_agree(
         Err(labeled) => return ctx.emit_error(&labeled),
     };
     let disagreements = agree::agree(&a, &b, &names_a, &names_b);
-    emit_agreement(&disagreements, model_path, second_path, ctx)
+    let absences = agree::absences(&a, &b, &names_a, &names_b);
+    let report = AgreementReport {
+        disagreements: &disagreements,
+        absences: &absences,
+    };
+    emit_agreement(&report, model_path, second_path, ctx)
+}
+
+/// The agree runner's two witness lists, bundled so the emit/envelope
+/// tail stays under the arity gate.
+struct AgreementReport<'a> {
+    disagreements: &'a [Disagreement],
+    absences: &'a [Absence],
 }
 
 /// The emit/envelope tail of [`run_agree`]: the warning channel, the
 /// `--json` envelope or the §5 human lines, and the exit decision —
 /// any disagreement exits through the violation class (3).
 fn emit_agreement(
-    disagreements: &[Disagreement],
+    report: &AgreementReport<'_>,
     model_path: &str,
     second_path: &str,
     ctx: &mut Ctx<'_, impl Write, impl Write>,
 ) -> i32 {
-    let clean = disagreements.is_empty();
+    let clean = report.disagreements.is_empty() && report.absences.is_empty();
     print_run_warnings(ctx.json, &ctx.warnings, ctx.stderr);
     if ctx.json {
-        let envelope = agree_envelope(disagreements, ctx.take_warnings());
+        let envelope = agree_envelope(report, ctx.take_warnings());
         write_envelope(&envelope, ctx.stdout, ctx.stderr, "agree");
     } else if !ctx.quiet {
-        for line in render_disagreements(disagreements, model_path, second_path) {
+        for line in render_disagreements(report.disagreements, model_path, second_path) {
+            let _ = writeln!(ctx.stdout, "{line}");
+        }
+        for line in render_absences(report.absences, model_path, second_path) {
             let _ = writeln!(ctx.stdout, "{line}");
         }
     }
@@ -74,15 +91,16 @@ fn emit_agreement(
 
 /// The `--json` branch's envelope: the check-kind success envelope over
 /// the CLI-owned DTO.
-fn agree_envelope(
-    disagreements: &[Disagreement],
+fn agree_envelope<'a>(
+    report: &'a AgreementReport<'a>,
     warnings: Vec<Warning>,
-) -> Envelope<AgreeData<'_>> {
+) -> Envelope<AgreeData<'a>> {
     Envelope::success(
         crate::render::CLI_VERSION,
         EnvelopeKind::Check,
         AgreeData {
-            disagreements: disagreements.iter().map(Into::into).collect(),
+            disagreements: report.disagreements.iter().map(Into::into).collect(),
+            absences: report.absences.iter().map(Into::into).collect(),
         },
         warnings,
         Vec::new(),
@@ -95,6 +113,33 @@ fn agree_envelope(
 #[derive(Serialize)]
 struct AgreeData<'a> {
     disagreements: Vec<DisagreementDto<'a>>,
+    /// Present only when a declared-complete set is contradicted —
+    /// without declarations the envelope is byte-identical to the
+    /// pre-change output.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    absences: Vec<AbsenceDto<'a>>,
+}
+
+/// The wire shape of one absence: the declaring side spelled as the
+/// document position it names.
+#[derive(Serialize)]
+struct AbsenceDto<'a> {
+    entity: &'a str,
+    key: &'a str,
+    declaring_side: &'a str,
+}
+
+impl<'a> From<&'a Absence> for AbsenceDto<'a> {
+    fn from(absence: &'a Absence) -> Self {
+        AbsenceDto {
+            entity: &absence.entity.0,
+            key: &absence.key,
+            declaring_side: match absence.declaring_side {
+                Side::A => "a",
+                Side::B => "b",
+            },
+        }
+    }
 }
 
 /// The wire shape of one disagreement: the analysis witness's fields
@@ -132,6 +177,24 @@ fn render_disagreements(disagreements: &[Disagreement], a_path: &str, b_path: &s
                 witness.arrow.0,
                 value(witness.value_a.as_ref()),
                 value(witness.value_b.as_ref()),
+            )
+        })
+        .collect()
+}
+
+/// The §5 human lines for absences: one line per absence, naming the
+/// declaring document and the counterpart that contradicts it.
+fn render_absences(absences: &[Absence], a_path: &str, b_path: &str) -> Vec<String> {
+    absences
+        .iter()
+        .map(|absence| {
+            let (declaring, other) = match absence.declaring_side {
+                Side::A => (a_path, b_path),
+                Side::B => (b_path, a_path),
+            };
+            format!(
+                "absence: {}.{} declared complete (in {declaring}) but named in {other}",
+                absence.entity.0, absence.key,
             )
         })
         .collect()

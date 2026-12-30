@@ -1,0 +1,19 @@
+{
+  "format_version": "1.10",
+  "schema": {
+    "objects": ["Frame", "Roll"],
+    "arrows": [
+      {"name": "roll_frame", "src": "Roll", "tgt": "Frame"},
+      {"name": "first_roll", "src": "Frame", "tgt": "Roll"}
+    ],
+    "equations": []
+  },
+  "instance": {
+    "rows": {"Frame": ["f0", "f1"], "Roll": ["r0", "r1", "r2"]},
+    "tables": {
+      "roll_frame": {"r0": "f0", "r1": "f0", "r2": "f1"},
+      "first_roll": {"f0": "r0", "f1": "r0"}
+    },
+    "completeness": ["Frame"]
+  }
+}

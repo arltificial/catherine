@@ -19,8 +19,10 @@
 
 use std::collections::BTreeMap;
 
+mod completeness;
 mod relations;
 
+pub use completeness::Completeness;
 pub use relations::{Connection, Coproduct, Key, Order, Pullback};
 
 /// A declared identifier. The parser guarantees `[A-Za-z_][A-Za-z0-9_]*`
@@ -379,6 +381,11 @@ pub struct Model {
     pub schema_map: Option<SchemaMap>,
     pub rule_presentation: Option<RulePresentation>,
     pub instance_map: Option<InstanceMap>,
+    /// Additive `instance.completeness` (format 1.10,
+    /// `add-declared-completeness`): the closed-world declaration.
+    /// `None` when absent or empty — hash-neutral for every earlier
+    /// document.
+    pub completeness: Option<Completeness>,
 }
 
 impl Model {

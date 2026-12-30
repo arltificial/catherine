@@ -5,8 +5,8 @@
 
 use super::rows::{self, RowNames};
 use crate::model::{
-    Arrow, Coproduct, Equation, Ident, Instance, InstanceMap, Key, Model, Order, Pullback, RowId,
-    RulePresentation, Schema, SchemaMap, Version,
+    Arrow, Completeness, Coproduct, Equation, Ident, Instance, InstanceMap, Key, Model, Order,
+    Pullback, RowId, RulePresentation, Schema, SchemaMap, Version,
 };
 use std::collections::BTreeMap;
 
@@ -21,6 +21,7 @@ pub(super) struct ModelInput {
     pub(super) schema_map: Option<SchemaMap>,
     pub(super) rule_presentation: Option<RulePresentation>,
     pub(super) instance_map: Option<InstanceMap>,
+    pub(super) completeness: Option<Completeness>,
 }
 
 /// The schema half of [`ModelInput`]: the declaration lists as
@@ -54,6 +55,7 @@ pub(super) fn build_model(version: Version, input: ModelInput) -> (Model, RowNam
         schema_map: input.schema_map,
         rule_presentation: input.rule_presentation,
         instance_map: input.instance_map,
+        completeness: input.completeness,
     };
     (model, names)
 }

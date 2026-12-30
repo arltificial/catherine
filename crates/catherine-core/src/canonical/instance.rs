@@ -1,7 +1,7 @@
 //! The canonical `instance` and `instance_map` sections. Split out of
 //! `value.rs` verbatim (mechanical lint refactor); no behavior change.
 
-use super::value::{obj, string};
+use super::value::{obj, obj_vec, string};
 use crate::model::{InstanceMap, Model, RowId};
 use serde_json::{Map, Value};
 
@@ -45,10 +45,25 @@ pub(super) fn instance_value(model: &Model) -> Value {
         .iter()
         .map(|(arrow, cells)| (arrow.0.clone(), table_value(cells)))
         .collect();
-    obj([
+    let mut entries = vec![
         ("rows", Value::Object(rows)),
         ("tables", Value::Object(tables)),
-    ])
+    ];
+    if let Some(value) = completeness_value(model) {
+        entries.push(("completeness", value));
+    }
+    obj_vec(entries)
+}
+
+/// The canonical completeness set, sorted; absent or empty emits nothing.
+fn completeness_value(model: &Model) -> Option<Value> {
+    let objects = &model.completeness.as_ref()?.objects;
+    if objects.is_empty() {
+        return None;
+    }
+    Some(Value::Array(
+        objects.iter().map(|object| string(&object.0)).collect(),
+    ))
 }
 
 /// One arrow's canonical table: keys and values spelled as dense row

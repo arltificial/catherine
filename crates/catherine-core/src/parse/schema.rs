@@ -92,6 +92,12 @@ pub(super) struct RawInstance {
     pub(super) rows: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub(super) tables: BTreeMap<String, BTreeMap<String, Option<String>>>,
+    /// Additive `instance.completeness` (format 1.10,
+    /// `add-declared-completeness`): object names whose declared row
+    /// sets are the complete set. Absent in every earlier document
+    /// (hash-neutral).
+    #[serde(default)]
+    pub(super) completeness: Vec<String>,
 }
 
 /// The highest additive minor this build's parser knows. Additive minors
@@ -114,7 +120,9 @@ pub(super) struct RawInstance {
 /// 8 = the `schema.orders` section (add-declared-object-orders; absent
 /// or empty is hash-neutral);
 /// 9 = the orders' `connection` field (add-declared-object-orders
-/// tasks 3.1-3.2, the Galois connection; absent is hash-neutral).
+/// tasks 3.1-3.2, the Galois connection; absent is hash-neutral);
+/// 10 = the `instance.completeness` field (add-declared-completeness;
+/// absent or empty is hash-neutral).
 ///
 /// The single source of truth: the version gate, the error message, and
 /// the CLI's remediation hint ([`KNOWN_VERSION_HINT`]) all derive from
@@ -134,7 +142,7 @@ macro_rules! known_version {
         );
     };
 }
-known_version!(9);
+known_version!(10);
 
 /// The version gate: `MAJOR.MINOR`, present, well-formed, known major, minor within `KNOWN_MINOR`.
 pub(super) fn check_version(

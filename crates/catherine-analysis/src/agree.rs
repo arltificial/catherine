@@ -30,7 +30,7 @@
 //! sub-schema's identity is the presentation name, the very data the
 //! parser validates and normalizes away.
 
-use catherine_core::model::{Ident, Model, RowId};
+use catherine_core::model::{Completeness, Ident, Model, RowId};
 use catherine_core::parse::RowNames;
 
 /// One cell-level disagreement: the arrow of the shared sub-schema
@@ -49,6 +49,79 @@ pub struct Disagreement {
     pub value_a: Option<Ident>,
     /// Side B's projected value, in B's own presentation names.
     pub value_b: Option<Ident>,
+}
+
+/// Which document declared the complete set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Side {
+    /// The first (`model`) document.
+    A,
+    /// The second document.
+    B,
+}
+
+/// One absence over a declared-complete set: the counterpart names a row
+/// of the object that the declaring side's complete set lacks. The
+/// witness names the declaration it relies on — the retractable basis
+/// marker is the witness itself (design note
+/// `docs/design/declared-completeness-2026-12-29.md`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Absence {
+    /// The object declared complete.
+    pub entity: Ident,
+    /// The row name the counterpart declares and the complete set lacks.
+    pub key: String,
+    /// The side whose completeness declaration is contradicted.
+    pub declaring_side: Side,
+}
+
+/// Absence over declared-complete sets, beside [`agree`]: for each
+/// object a side declares complete, every row name the counterpart
+/// declares that the declaring side's row set lacks is one witnessed
+/// [`Absence`]. An object the counterpart does not participate in stays
+/// silence — nothing names the missing rows there. Sorted by
+/// `(entity, key, side)`; without declarations the result is empty and
+/// [`agree`]'s output is untouched.
+pub fn absences(a: &Model, b: &Model, names_a: &RowNames, names_b: &RowNames) -> Vec<Absence> {
+    let mut absences = side_absences(Side::A, &a.completeness, names_a, names_b);
+    absences.extend(side_absences(Side::B, &b.completeness, names_b, names_a));
+    absences.sort();
+    absences
+}
+
+/// One side's declared-complete sets against the counterpart's rows: a
+/// row name the counterpart declares that the declaring side's row set
+/// lacks is one absence. The counterpart not participating in the object
+/// at all stays silence — nothing names the missing rows there.
+fn side_absences(
+    side: Side,
+    declared: &Option<Completeness>,
+    declaring_names: &RowNames,
+    other_names: &RowNames,
+) -> Vec<Absence> {
+    let Some(completeness) = declared else {
+        return Vec::new();
+    };
+    let mut absences = Vec::new();
+    for object in &completeness.objects {
+        let declaring = declaring_names
+            .get(object)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let Some(other) = other_names.get(object) else {
+            continue;
+        };
+        for name in other {
+            if !declaring.contains(name) {
+                absences.push(Absence {
+                    entity: object.clone(),
+                    key: name.0.clone(),
+                    declaring_side: side,
+                });
+            }
+        }
+    }
+    absences
 }
 
 /// Compare the two instances over their shared sub-schema. Objects and

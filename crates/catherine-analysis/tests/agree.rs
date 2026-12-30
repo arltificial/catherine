@@ -15,7 +15,7 @@
 //! agreement into completeness; the conflicting control pins the
 //! witness shape that makes the disagreement actionable.
 
-use catherine_analysis::agree::{agree, Disagreement};
+use catherine_analysis::agree::{absences, agree, Disagreement, Side};
 use catherine_core::model::{Ident, Model};
 use catherine_core::parse::{parse_with_rows, RowNames};
 
@@ -162,6 +162,82 @@ fn conflicting_fixture_emits_one_witness() {
     assert_eq!(disagreements[0].key, "p1");
     assert_eq!(disagreements[0].value_a, Some(ident("o1")));
     assert_eq!(disagreements[0].value_b, Some(ident("o2")));
+}
+
+/// The declared-completeness controls (openspec change
+/// `add-declared-completeness`, beads `catherine-02d`): a row the
+/// counterpart names that a declared-complete set lacks is one witnessed
+/// absence; an object the counterpart does not participate in stays
+/// silence; without declarations nothing changes.
+fn side_declared(minor: &str, instance: &str) -> (Model, RowNames) {
+    let text = format!(r#"{{"format_version": "{minor}", {SCHEMA}, "instance": {instance}}}"#);
+    parse_with_rows(&text).expect("the document parses")
+}
+
+#[test]
+fn a_counterpart_named_row_over_a_declared_set_is_one_absence() {
+    let (a, names_a) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1"]}, "tables": {"works_at": {}}, "completeness": ["person"]}"#,
+    );
+    let (b, names_b) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1", "p2"]}, "tables": {"works_at": {}}}"#,
+    );
+    let found = absences(&a, &b, &names_a, &names_b);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].entity, ident("person"));
+    assert_eq!(found[0].key, "p2");
+    assert_eq!(found[0].declaring_side, Side::A);
+}
+
+#[test]
+fn both_sides_declaring_yields_both_directions() {
+    let (a, names_a) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1", "p3"]}, "tables": {"works_at": {}}, "completeness": ["person"]}"#,
+    );
+    let (b, names_b) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1", "p2"]}, "tables": {"works_at": {}}, "completeness": ["person"]}"#,
+    );
+    let found = absences(&a, &b, &names_a, &names_b);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found[0].key, "p2", "sorted by key");
+    assert_eq!(found[0].declaring_side, Side::A);
+    assert_eq!(found[1].key, "p3");
+    assert_eq!(found[1].declaring_side, Side::B);
+}
+
+#[test]
+fn a_non_participating_counterpart_stays_silence() {
+    let (a, names_a) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1"]}, "tables": {"works_at": {}}, "completeness": ["person"]}"#,
+    );
+    let (b, names_b) = side_declared("1.10", "{}");
+    let found = absences(&a, &b, &names_a, &names_b);
+    assert!(
+        found.is_empty(),
+        "nothing names the missing rows there: {found:?}"
+    );
+}
+
+#[test]
+fn without_declarations_absences_are_empty_and_agree_is_untouched() {
+    let (a, names_a) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1"]}, "tables": {"works_at": {}}}"#,
+    );
+    let (b, names_b) = side_declared(
+        "1.10",
+        r#"{"rows": {"person": ["p1", "p2"]}, "tables": {"works_at": {}}}"#,
+    );
+    assert!(absences(&a, &b, &names_a, &names_b).is_empty());
+    assert!(
+        agree(&a, &b, &names_a, &names_b).is_empty(),
+        "one-sided rows are silence, not disagreements"
+    );
 }
 
 /// Load and parse one committed fixture document.
