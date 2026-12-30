@@ -41,7 +41,10 @@ fn json_envelope_clusters_check_findings_into_families() {
         .as_array()
         .expect("obstructions present");
     assert_eq!(families.len(), 2, "{families:?}");
-    assert_eq!(families[0]["entity"], "Amendment", "families sort by entity");
+    assert_eq!(
+        families[0]["entity"], "Amendment",
+        "families sort by entity"
+    );
     assert_eq!(families[0]["count"], 1);
     assert_eq!(
         families[0]["arrows"].as_array().expect("arrows"),

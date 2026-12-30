@@ -54,7 +54,9 @@ fn a_1_10_document_declares_completeness() {
     assert_eq!(
         model.completeness,
         Some(Completeness {
-            objects: [catherine_core::model::Ident("Frame".to_string())].into_iter().collect(),
+            objects: [catherine_core::model::Ident("Frame".to_string())]
+                .into_iter()
+                .collect(),
         }),
         "the declared set is carried on the model"
     );

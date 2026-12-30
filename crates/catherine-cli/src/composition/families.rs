@@ -101,11 +101,7 @@ fn pullback_anchor<'a>(
     witness: &'a catherine_core::findings::PullbackWitness,
 ) -> Option<(&'a Ident, Vec<&'a Ident>)> {
     let pullback = schema.pullbacks.get(witness.pullback())?;
-    let arrows = pullback
-        .legs
-        .iter()
-        .chain(pullback.cospan.iter())
-        .collect();
+    let arrows = pullback.legs.iter().chain(pullback.cospan.iter()).collect();
     Some((&pullback.apex, arrows))
 }
 
@@ -121,9 +117,9 @@ fn order_anchor<'a>(
     };
     let declared = schema.orders.get(index)?;
     let arrows = match witness {
-        OrderWitness::Extensive { closure, predicate, .. } => {
-            std::iter::once(closure).chain(predicate.iter()).collect()
-        }
+        OrderWitness::Extensive {
+            closure, predicate, ..
+        } => std::iter::once(closure).chain(predicate.iter()).collect(),
         OrderWitness::Monotone { closure, .. } => vec![closure],
         OrderWitness::Connection(connection) => match connection {
             ConnectionWitness::Forward { f, g, .. } | ConnectionWitness::Converse { f, g, .. } => {
@@ -150,17 +146,47 @@ fn contradiction_entity<'a>(
     schema: &'a Schema,
     witness: &'a ContradictionWitness,
 ) -> Option<&'a Ident> {
-    let by_keys = || witness.keys.first().and_then(|i| schema.keys.get(*i)).map(|k| &k.object);
-    let by_coproducts = || witness.coproducts.first().and_then(|i| schema.coproducts.get(*i)).map(|c| &c.object);
-    let by_pullbacks = || witness.pullbacks.first().and_then(|i| schema.pullbacks.get(*i)).map(|p| &p.apex);
     witness
         .scope
         .iter()
         .filter_map(|index| equation_entity(schema, *index))
         .next()
-        .or_else(by_keys)
-        .or_else(by_coproducts)
-        .or_else(by_pullbacks)
+        .or_else(|| keys_entity(schema, witness))
+        .or_else(|| coproducts_entity(schema, witness))
+        .or_else(|| pullbacks_entity(schema, witness))
+}
+
+/// The first key declaration's object, when the witness names one.
+fn keys_entity<'a>(schema: &'a Schema, witness: &'a ContradictionWitness) -> Option<&'a Ident> {
+    witness
+        .keys
+        .first()
+        .and_then(|i| schema.keys.get(*i))
+        .map(|k| &k.object)
+}
+
+/// The first coproduct declaration's object, when the witness names one.
+fn coproducts_entity<'a>(
+    schema: &'a Schema,
+    witness: &'a ContradictionWitness,
+) -> Option<&'a Ident> {
+    witness
+        .coproducts
+        .first()
+        .and_then(|i| schema.coproducts.get(*i))
+        .map(|c| &c.object)
+}
+
+/// The first pullback declaration's apex, when the witness names one.
+fn pullbacks_entity<'a>(
+    schema: &'a Schema,
+    witness: &'a ContradictionWitness,
+) -> Option<&'a Ident> {
+    witness
+        .pullbacks
+        .first()
+        .and_then(|i| schema.pullbacks.get(*i))
+        .map(|p| &p.apex)
 }
 
 /// One equation's domain object, via its lhs path's first arrow.
@@ -172,7 +198,10 @@ fn equation_entity<'a>(schema: &'a Schema, index: usize) -> Option<&'a Ident> {
 
 /// Every named declaration's arrows: the scope equations' paths, the
 /// keys' tuples, the coproducts' injections, the pullbacks' squares.
-fn contradiction_arrows<'a>(schema: &'a Schema, witness: &'a ContradictionWitness) -> Vec<&'a Ident> {
+fn contradiction_arrows<'a>(
+    schema: &'a Schema,
+    witness: &'a ContradictionWitness,
+) -> Vec<&'a Ident> {
     let equations = witness
         .scope
         .iter()

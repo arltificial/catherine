@@ -54,7 +54,13 @@ fn rule_for(required: &[&str]) -> AuthorityRule {
 
 /// One classification-law row: (requires_sources, confirmed, denied) →
 /// (accept verdict, status verdict).
-type LawRow = (&'static [&'static str], &'static [&'static str], &'static [&'static str], Decision, ClaimStatus);
+type LawRow = (
+    &'static [&'static str],
+    &'static [&'static str],
+    &'static [&'static str],
+    Decision,
+    ClaimStatus,
+);
 
 /// The classification law, row by row. Row 5 is the design note's
 /// vacuous coordinator — nothing required, so an outside denial never
@@ -84,8 +90,20 @@ fn classification_law_holds_row_by_row() {
             Decision::Rejected,
             ClaimStatus::Unknown,
         ),
-        (&["s1", "s2"], &["s1"], &[], Decision::Untested, ClaimStatus::Unknown),
-        (&[], &[], &["s1"], Decision::Accepted, ClaimStatus::Established),
+        (
+            &["s1", "s2"],
+            &["s1"],
+            &[],
+            Decision::Untested,
+            ClaimStatus::Unknown,
+        ),
+        (
+            &[],
+            &[],
+            &["s1"],
+            Decision::Accepted,
+            ClaimStatus::Established,
+        ),
     ];
     for (required, confirmed, denied, decision, expected) in law {
         let rule = rule_for(required);

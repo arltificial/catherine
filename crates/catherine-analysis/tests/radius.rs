@@ -65,19 +65,34 @@ fn graded_distances_follow_the_declared_map() {
             "near match is graded under the declared scale",
             json!({"rows": {"event": ["e1"], "day": ["d20261215", "d20261216"]}, "tables": {"happens_on": {"e1": "d20261215"}}, "scales": {"happens_on": {"divisor": 1000, "values": {"d20261215": 20261215, "d20261216": 20261216}}}}),
             json!({"rows": {"event": ["e1"], "day": ["d20261216"]}, "tables": {"happens_on": {"e1": "d20261216"}}, "scales": {"happens_on": {"divisor": 1000, "values": {"d20261216": 20261216}}}}),
-            Expected { value: Some(0.001), breakdown: vec![(ident("happens_on"), 0.001)], max_field: Some(ident("happens_on")), witnesses: 1 },
+            Expected {
+                value: Some(0.001),
+                breakdown: vec![(ident("happens_on"), 0.001)],
+                max_field: Some(ident("happens_on")),
+                witnesses: 1,
+            },
         ),
         (
             "identical spellings sweep clean",
             json!({"rows": {"event": ["e1"], "day": ["d20261215", "d20261216"]}, "tables": {"happens_on": {"e1": "d20261215"}}, "scales": {"happens_on": {"divisor": 1000, "values": {"d20261215": 20261215, "d20261216": 20261216}}}}),
             json!({"rows": {"event": ["e1"], "day": ["d20261215", "d20261216"]}, "tables": {"happens_on": {"e1": "d20261215"}}, "scales": {"happens_on": {"divisor": 1000, "values": {"d20261215": 20261215, "d20261216": 20261216}}}}),
-            Expected { value: Some(0.0), breakdown: vec![], max_field: None, witnesses: 0 },
+            Expected {
+                value: Some(0.0),
+                breakdown: vec![],
+                max_field: None,
+                witnesses: 0,
+            },
         ),
         (
             "side A's divisor wins when both declare",
             json!({"rows": {"event": ["e1"], "day": ["d20261215", "d20261216"]}, "tables": {"happens_on": {"e1": "d20261215"}}, "scales": {"happens_on": {"divisor": 1000, "values": {"d20261215": 20261215, "d20261216": 20261216}}}}),
             json!({"rows": {"event": ["e1"], "day": ["d20261216"]}, "tables": {"happens_on": {"e1": "d20261216"}}, "scales": {"happens_on": {"divisor": 1, "values": {"d20261216": 20261216}}}}),
-            Expected { value: Some(0.001), breakdown: vec![(ident("happens_on"), 0.001)], max_field: Some(ident("happens_on")), witnesses: 1 },
+            Expected {
+                value: Some(0.001),
+                breakdown: vec![(ident("happens_on"), 0.001)],
+                max_field: Some(ident("happens_on")),
+                witnesses: 1,
+            },
         ),
     ];
     for (name, a_instance, b_instance, expected) in &cases {
@@ -87,7 +102,11 @@ fn graded_distances_follow_the_declared_map() {
         assert_eq!(measured.value, expected.value, "{name}");
         assert_eq!(measured.breakdown, expected.breakdown, "{name}");
         assert_eq!(measured.max_field, expected.max_field, "{name}");
-        assert_eq!(agree(&a, &b, &names_a, &names_b).len(), expected.witnesses, "{name}");
+        assert_eq!(
+            agree(&a, &b, &names_a, &names_b).len(),
+            expected.witnesses,
+            "{name}"
+        );
     }
 }
 
@@ -155,7 +174,12 @@ fn non_graded_shapes_read_discrete_one() {
             "nothing compared is undefined never zero",
             json!({"rows": {"event": ["e1"], "day": ["d20261215", "d20261216"]}, "tables": {"happens_on": {"e1": "d20261215"}}, "scales": {"happens_on": {"divisor": 1000, "values": {"d20261215": 20261215, "d20261216": 20261216}}}}),
             json!({"rows": {"event": [], "day": []}, "tables": {}, "scales": {"happens_on": {"divisor": 1000, "values": {}}}}),
-            Expected { value: None, breakdown: vec![], max_field: None, witnesses: 0 },
+            Expected {
+                value: None,
+                breakdown: vec![],
+                max_field: None,
+                witnesses: 0,
+            },
         ),
     ];
     for (name, a_instance, b_instance, expected) in &cases {
@@ -165,6 +189,10 @@ fn non_graded_shapes_read_discrete_one() {
         assert_eq!(measured.value, expected.value, "{name}");
         assert_eq!(measured.breakdown, expected.breakdown, "{name}");
         assert_eq!(measured.max_field, expected.max_field, "{name}");
-        assert_eq!(agree(&a, &b, &names_a, &names_b).len(), expected.witnesses, "{name}");
+        assert_eq!(
+            agree(&a, &b, &names_a, &names_b).len(),
+            expected.witnesses,
+            "{name}"
+        );
     }
 }

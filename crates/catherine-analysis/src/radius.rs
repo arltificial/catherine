@@ -188,8 +188,12 @@ fn graded_or_discrete(
     texts: (&str, &str),
 ) -> f64 {
     let (text_a, text_b) = texts;
-    let number_a = a.mapped(arrow_name, text_a).or_else(|| b.mapped(arrow_name, text_a));
-    let number_b = b.mapped(arrow_name, text_b).or_else(|| a.mapped(arrow_name, text_b));
+    let number_a = a
+        .mapped(arrow_name, text_a)
+        .or_else(|| b.mapped(arrow_name, text_a));
+    let number_b = b
+        .mapped(arrow_name, text_b)
+        .or_else(|| a.mapped(arrow_name, text_b));
     match (number_a, number_b) {
         (Some(number_a), Some(number_b)) => {
             let divisor = a

@@ -41,7 +41,10 @@ fn json_envelope_clusters_conflicts_into_named_families() {
         .as_array()
         .expect("obstructions present");
     assert_eq!(families.len(), 2, "{families:?}");
-    assert_eq!(families[0]["entity"], "Amendment", "families sort by entity");
+    assert_eq!(
+        families[0]["entity"], "Amendment",
+        "families sort by entity"
+    );
     assert_eq!(families[1]["entity"], "Date");
     let amendment = &families[0];
     assert_eq!(amendment["count"], 2);
@@ -51,7 +54,10 @@ fn json_envelope_clusters_conflicts_into_named_families() {
         &["signing_date"],
         "same-arrow witnesses dedup in the arrows list"
     );
-    assert_eq!(amendment["members"][0]["key"], "a0", "members keep natural order");
+    assert_eq!(
+        amendment["members"][0]["key"], "a0",
+        "members keep natural order"
+    );
     let date = &families[1];
     assert_eq!(date["count"], 1);
     assert_eq!(date["arrows"].as_array().expect("arrows"), &["next_date"]);

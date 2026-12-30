@@ -293,7 +293,9 @@ fn landing_minor_is_accepted_and_above_the_cap_is_rejected() {
     };
     assert_eq!(error.code, ErrorCode::UnsupportedVersion);
     assert!(
-        error.message.contains(&format!("known version is 1.{KNOWN_MINOR}")),
+        error
+            .message
+            .contains(&format!("known version is 1.{KNOWN_MINOR}")),
         "the message states the cap: {}",
         error.message
     );

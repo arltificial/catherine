@@ -87,10 +87,7 @@ fn a_1_11_document_declares_scales() {
 /// At HEAD the field is unknown, hence `unknown_field` — red.
 #[test]
 fn the_field_parses_under_any_known_minor() {
-    let model = parse_ok(
-        "1.10",
-        r#"{"tariff_index": {"divisor": 1, "values": {}}}"#,
-    );
+    let model = parse_ok("1.10", r#"{"tariff_index": {"divisor": 1, "values": {}}}"#);
     assert!(model.scales.is_some(), "the declaration is stored");
 }
 

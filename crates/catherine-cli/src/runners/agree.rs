@@ -21,10 +21,10 @@ use super::print_run_warnings;
 use crate::composition::warn_duplicate_inputs;
 use crate::dispatch::Ctx;
 use crate::run::{load_model_with_rows, write_envelope};
-use catherine_core::model::Ident;
 use catherine_analysis::agree::{self, Absence, Disagreement, Side};
 use catherine_analysis::obstructions::{self, Family, Obstruction};
 use catherine_analysis::radius::{self, RadiusReport};
+use catherine_core::model::Ident;
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use std::io::Write;
 
@@ -119,12 +119,7 @@ fn agree_envelope<'a>(
             absences: report.absences.iter().map(Into::into).collect(),
             obstructions: report.families.iter().map(Into::into).collect(),
             consistency_radius: report.measured.value,
-            radius_breakdown: report
-                .measured
-                .breakdown
-                .iter()
-                .map(Into::into)
-                .collect(),
+            radius_breakdown: report.measured.breakdown.iter().map(Into::into).collect(),
         },
         warnings,
         Vec::new(),
@@ -171,11 +166,7 @@ impl<'a> From<&'a Obstruction<'a>> for ObstructionDto<'a> {
         ObstructionDto {
             entity: &family.entity.0,
             count: family.count,
-            arrows: family
-                .arrows
-                .iter()
-                .map(|arrow| arrow.0.as_str())
-                .collect(),
+            arrows: family.arrows.iter().map(|arrow| arrow.0.as_str()).collect(),
             members: family
                 .members
                 .iter()

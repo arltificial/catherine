@@ -63,14 +63,15 @@ pub type Obstruction<'a> = Family<'a, Ident, Disagreement>;
 pub fn cluster<'a, K: Ord, T>(
     entries: impl IntoIterator<Item = Entry<'a, K, T>>,
 ) -> Vec<Family<'a, K, T>> {
-    let grouped: BTreeMap<&'a K, (Vec<&'a T>, BTreeSet<&'a Ident>)> = entries
-        .into_iter()
-        .fold(BTreeMap::new(), |mut groups, entry| {
-            let (members, arrows) = groups.entry(entry.entity).or_default();
-            members.push(entry.member);
-            arrows.extend(entry.arrows);
-            groups
-        });
+    let grouped: BTreeMap<&'a K, (Vec<&'a T>, BTreeSet<&'a Ident>)> =
+        entries
+            .into_iter()
+            .fold(BTreeMap::new(), |mut groups, entry| {
+                let (members, arrows) = groups.entry(entry.entity).or_default();
+                members.push(entry.member);
+                arrows.extend(entry.arrows);
+                groups
+            });
     grouped
         .into_iter()
         .map(|(entity, (members, arrows))| Family {

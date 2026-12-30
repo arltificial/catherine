@@ -104,9 +104,7 @@ pub(super) fn check_completeness(
             ));
         }
     }
-    Ok(Some(crate::model::Completeness {
-        objects: declared,
-    }))
+    Ok(Some(crate::model::Completeness { objects: declared }))
 }
 
 /// The declared per-arrow numeric scales (`instance.scales`, format
@@ -176,17 +174,14 @@ fn check_scale_values(
     spans: &super::spans::Spans,
     node: &str,
     raw_scale: &super::schema::RawArrowScale,
-) -> Result<
-    std::collections::BTreeMap<Ident, crate::model::MappedNumber>,
-    crate::error::ParseError,
-> {
+) -> Result<std::collections::BTreeMap<Ident, crate::model::MappedNumber>, crate::error::ParseError>
+{
     raw_scale
         .values
         .iter()
         .map(|(spelling, number)| {
-            let mapped = crate::model::MappedNumber::finite(*number).ok_or_else(|| {
-                spans.syntax(node, "instance scale must map to a finite number")
-            })?;
+            let mapped = crate::model::MappedNumber::finite(*number)
+                .ok_or_else(|| spans.syntax(node, "instance scale must map to a finite number"))?;
             Ok((Ident(spelling.clone()), mapped))
         })
         .collect::<Result<std::collections::BTreeMap<_, _>, crate::error::ParseError>>()

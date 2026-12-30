@@ -12,9 +12,9 @@ use catherine_core::findings::EpistemicLabel;
 use genesis::envelope::Warning;
 use std::io::Write;
 
-use catherine_analysis::obstructions::{cluster, Entry};
 use crate::composition;
 use crate::{agree, cli, diagram, diff, migrate, naturality, pattern, rules, run, runners};
+use catherine_analysis::obstructions::{cluster, Entry};
 
 /// The command match: one arm per surface, each on the shared path.
 pub(crate) fn dispatch_command(
@@ -77,11 +77,7 @@ fn render_merge_families(cells: &[composition::merge::MergeCell], stdout: &mut i
         member: cell,
     }));
     for family in &families {
-        let noun = if family.count == 1 {
-            "cell"
-        } else {
-            "cells"
-        };
+        let noun = if family.count == 1 { "cell" } else { "cells" };
         let _ = writeln!(
             stdout,
             "obstruction family {}: {n} unresolved merge {noun}",

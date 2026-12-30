@@ -276,8 +276,7 @@ fn current_major_parses_a_1_5_document() {
         "\"format_version\": \"1.5\"",
         &format!("\"format_version\": \"1.{}\"", KNOWN_MINOR + 1),
     );
-    let ParseError::Semantic(semantic) =
-        parse_error(&too_new, "the above-cap minor is unknown")
+    let ParseError::Semantic(semantic) = parse_error(&too_new, "the above-cap minor is unknown")
     else {
         panic!("an unknown minor is a semantic rejection");
     };

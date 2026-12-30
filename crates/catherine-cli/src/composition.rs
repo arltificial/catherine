@@ -344,12 +344,8 @@ pub(crate) fn emit_findings(
     let families = families::families(&glued.schema, &attributed);
     let dtos = render::FamilyDto::vec(&families);
     if ctx.json {
-        let envelope = render::sourced_findings_envelope(
-            attributed,
-            dtos,
-            scope,
-            ctx.take_warnings(),
-        );
+        let envelope =
+            render::sourced_findings_envelope(attributed, dtos, scope, ctx.take_warnings());
         crate::run::write_envelope(&envelope, ctx.stdout, ctx.stderr, "findings");
     } else if !ctx.quiet {
         for line in render_sourced(&attributed, &glued.schema) {

@@ -59,8 +59,8 @@ use crate::error::{ErrorCode, ParseError, SemanticError};
 use crate::model::{
     Arrow, Completeness, Coproduct, Equation, Ident, Key, Model, Order, Pullback, RowId, Scales,
 };
-use rows::{check_completeness, check_rows, check_scales};
 pub use rows::RowNames;
+use rows::{check_completeness, check_rows, check_scales};
 pub use schema::{KNOWN_MINOR, KNOWN_VERSION_HINT};
 
 use additives::validate_additives;

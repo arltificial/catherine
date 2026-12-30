@@ -266,7 +266,9 @@ fn current_major_parses_a_1_5_document() {
     assert_eq!(error.code, ErrorCode::UnsupportedVersion);
     assert_eq!((error.line, error.column), (2, 21));
     assert!(
-        error.message.contains(&format!("known version is 1.{KNOWN_MINOR}")),
+        error
+            .message
+            .contains(&format!("known version is 1.{KNOWN_MINOR}")),
         "{error}"
     );
 }

@@ -14,8 +14,8 @@ use super::errors::LabeledError;
 use super::CLI_VERSION;
 use catherine_analysis::obstructions::Family;
 use catherine_core::checks::ExecutionScope;
-use catherine_core::model::Ident;
 use catherine_core::findings::Finding;
+use catherine_core::model::Ident;
 use genesis::envelope::{Envelope, EnvelopeKind, ErrorResult, RemediationEntry, Warning};
 use serde::Serialize;
 
@@ -100,12 +100,12 @@ impl FamilyDto {
             .map(|family| FamilyDto {
                 entity: family.entity.0.clone(),
                 count: family.count,
-                arrows: family
-                    .arrows
+                arrows: family.arrows.iter().map(|arrow| arrow.0.clone()).collect(),
+                members: family
+                    .members
                     .iter()
-                    .map(|arrow| arrow.0.clone())
+                    .map(|member| (*member).clone())
                     .collect(),
-                members: family.members.iter().map(|member| (*member).clone()).collect(),
             })
             .collect()
     }
