@@ -100,9 +100,11 @@ const CASES: &[Case] = &[
         code: ErrorCode::UnsupportedVersion,
         line: 2,
         column: 21,
+        // Rides KNOWN_MINOR: bump both spellings whenever schema.rs's
+        // known_version! literal moves (the fixture is above-cap by one).
         message_contains: &[
-            "unsupported `format_version` `1.10`",
-            "known version is 1.9",
+            "unsupported `format_version` `1.12`",
+            "known version is 1.11",
         ],
     },
 ];

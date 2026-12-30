@@ -9,8 +9,8 @@
 //!
 //! Responsibilities: pin the canonical `(object, closure, predicates,
 //! status)` order, the `invalid_order` defect classes at their nodes,
-//! the version gate (1.8 known; the cap is 1.9 since the connection
-//! landed; above it is rejected with "known version is 1.9"), the
+//! the version gate (1.8 known; above the KNOWN_MINOR cap the document
+//! is rejected naming the known version), the
 //! hash-stability guard (orders are omitted from canonical bytes when
 //! empty), the extensiveness witness (a NON-closed row and the predicate
 //! it loses — the guard against the weaker
