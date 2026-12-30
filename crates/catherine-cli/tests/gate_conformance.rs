@@ -8,9 +8,10 @@
 //!
 //! Responsibilities: read the repo's `lefthook.yml`, assert the strict
 //! command exists after the pre-commit managed block ends, assert the
-//! managed region itself still carries only the blind `--diff-only` form
-//! (so the strict gate cannot have been added by regeneration), and assert
-//! `pretender-baseline.json` is absent.
+//! managed region's pretender gate stays diff-scoped (`--staged` since
+//! the ddl 0.16 stamping, formerly the blind `--diff-only`) — so the
+//! full-tree strict gate cannot have been added by regeneration — and
+//! assert `pretender-baseline.json` is absent.
 //!
 //! Rationale: the repo's precedent for a gate that can be silently
 //! disarmed is `hook-swallow-guard` (a real gate plus a test that notices
@@ -37,9 +38,20 @@ fn the_strict_gate_is_wired_outside_the_managed_block() {
     let (managed, unmanaged) = config
         .split_once("# ddl:managed:end (pre-commit)")
         .expect("the pre-commit managed block is delimited");
+    let managed_pretender: Vec<&str> = managed
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("run:") && line.contains("pretender check"))
+        .collect();
     assert!(
-        managed.contains("pretender check --diff-only --mode gate"),
-        "the managed block keeps ddl's blind form; the strict gate must not live there"
+        !managed_pretender.is_empty(),
+        "the managed block keeps ddl's pretender gate; regeneration removed it"
+    );
+    assert!(
+        managed_pretender
+            .iter()
+            .all(|line| line.contains("--staged") || line.contains("--diff-only")),
+        "the managed gate stays diff-scoped; the strict gate must not live there: {managed_pretender:?}"
     );
     assert!(
         unmanaged.contains("pretender-strict:")
