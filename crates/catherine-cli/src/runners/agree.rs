@@ -22,6 +22,7 @@ use crate::composition::warn_duplicate_inputs;
 use crate::dispatch::Ctx;
 use crate::run::{load_model_with_rows, write_envelope};
 use catherine_analysis::agree::{self, Absence, Disagreement, Side};
+use catherine_analysis::obstructions::{self, Obstruction};
 use catherine_analysis::radius::{self, RadiusReport};
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use std::io::Write;
@@ -48,10 +49,12 @@ pub fn run_agree(
     let disagreements = agree::agree(&a, &b, &names_a, &names_b);
     let absences = agree::absences(&a, &b, &names_a, &names_b);
     let measured = radius::radius(&a, &b, &names_a, &names_b);
+    let families = obstructions::obstructions(&disagreements);
     let report = AgreementReport {
         disagreements: &disagreements,
         absences: &absences,
         measured: &measured,
+        families: &families,
     };
     emit_agreement(&report, model_path, second_path, ctx)
 }
@@ -63,6 +66,9 @@ struct AgreementReport<'a> {
     disagreements: &'a [Disagreement],
     absences: &'a [Absence],
     measured: &'a RadiusReport,
+    /// The failed-gluing families — a presentation over the
+    /// disagreements, never an exit gate (beads `catherine-gfp`).
+    families: &'a [Obstruction<'a>],
 }
 
 /// The emit/envelope tail of [`run_agree`]: the warning channel, the
@@ -86,6 +92,9 @@ fn emit_agreement(
         for line in render_absences(report.absences, model_path, second_path) {
             let _ = writeln!(ctx.stdout, "{line}");
         }
+        for line in render_obstructions(report.families) {
+            let _ = writeln!(ctx.stdout, "{line}");
+        }
         render_radius(report.measured, ctx.stdout);
     }
     if clean {
@@ -107,6 +116,7 @@ fn agree_envelope<'a>(
         AgreeData {
             disagreements: report.disagreements.iter().map(Into::into).collect(),
             absences: report.absences.iter().map(Into::into).collect(),
+            obstructions: report.families.iter().map(Into::into).collect(),
             consistency_radius: report.measured.value,
             radius_breakdown: report
                 .measured
@@ -126,6 +136,10 @@ fn agree_envelope<'a>(
 #[derive(Serialize)]
 struct AgreeData<'a> {
     disagreements: Vec<DisagreementDto<'a>>,
+    /// The failed-gluing families: always present — an empty conflict
+    /// set renders an empty report, present, not an error (beads
+    /// `catherine-gfp`).
+    obstructions: Vec<ObstructionDto<'a>>,
     /// Present only when a declared-complete set is contradicted —
     /// without declarations the envelope is byte-identical to the
     /// pre-change output.
@@ -138,6 +152,36 @@ struct AgreeData<'a> {
     /// Per-arrow field radii with distance > 0, sorted by arrow name.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     radius_breakdown: Vec<RadiusDto<'a>>,
+}
+
+/// The wire shape of one obstruction family: the shared object the
+/// conflicts cluster on, the member count, the distinct arrows, and the
+/// member witnesses in their natural order.
+#[derive(Serialize)]
+struct ObstructionDto<'a> {
+    entity: &'a str,
+    count: usize,
+    arrows: Vec<&'a str>,
+    members: Vec<DisagreementDto<'a>>,
+}
+
+impl<'a> From<&'a Obstruction<'a>> for ObstructionDto<'a> {
+    fn from(family: &'a Obstruction<'a>) -> Self {
+        ObstructionDto {
+            entity: &family.entity.0,
+            count: family.count,
+            arrows: family
+                .arrows
+                .iter()
+                .map(|arrow| arrow.0.as_str())
+                .collect(),
+            members: family
+                .members
+                .iter()
+                .map(|witness| DisagreementDto::from(*witness))
+                .collect(),
+        }
+    }
 }
 
 /// The wire shape of one field's radius.
@@ -231,6 +275,33 @@ fn render_absences(absences: &[Absence], a_path: &str, b_path: &str) -> Vec<Stri
             format!(
                 "absence: {}.{} declared complete (in {declaring}) but named in {other}",
                 absence.entity.0, absence.key,
+            )
+        })
+        .collect()
+}
+
+/// The §5 obstruction lines: one per family, naming the shared object,
+/// the member count, and the distinct arrows involved. Zero conflicts
+/// render no lines — the empty report lives in the `--json` envelope.
+fn render_obstructions(families: &[Obstruction<'_>]) -> Vec<String> {
+    families
+        .iter()
+        .map(|family| {
+            let arrows = family
+                .arrows
+                .iter()
+                .map(|arrow| arrow.0.as_str())
+                .collect::<Vec<&str>>()
+                .join(", ");
+            let noun = if family.count == 1 {
+                "witness"
+            } else {
+                "witnesses"
+            };
+            format!(
+                "obstruction family {}: {n} {noun} across arrows {arrows}",
+                family.entity.0,
+                n = family.count,
             )
         })
         .collect()

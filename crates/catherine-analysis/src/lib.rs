@@ -37,6 +37,7 @@ pub mod agree;
 pub mod bounds;
 pub mod distinguish;
 pub mod naturality;
+pub mod obstructions;
 mod naturality_migration;
 pub mod parallel;
 pub mod pattern;
