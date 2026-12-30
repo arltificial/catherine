@@ -1,0 +1,46 @@
+{
+  "format_version": "1.11",
+  "schema": {
+    "objects": ["AmendmentOperation", "BOEdition", "CAAVersion", "InfoLegText", "Date"],
+    "arrows": [
+      {"name": "bo_edition", "src": "AmendmentOperation", "tgt": "BOEdition"},
+      {"name": "caa_version", "src": "AmendmentOperation", "tgt": "CAAVersion"},
+      {"name": "infoleg_text", "src": "AmendmentOperation", "tgt": "InfoLegText"},
+      {"name": "evidence_date", "src": "AmendmentOperation", "tgt": "Date"}
+    ],
+    "equations": []
+  },
+  "instance": {
+    "rows": {
+      "AmendmentOperation": ["res34_2025_916bis", "res34_2025_911tris"],
+      "BOEdition": ["bo_35694_primera"],
+      "CAAVersion": ["caa_916bis_v2019", "caa_911tris_v2019"],
+      "InfoLegText": ["infoleg_414492"],
+      "Date": ["d20250626"]
+    },
+    "tables": {
+      "bo_edition": {
+        "res34_2025_916bis": "bo_35694_primera",
+        "res34_2025_911tris": "bo_35694_primera"
+      },
+      "caa_version": {
+        "res34_2025_916bis": "caa_916bis_v2019",
+        "res34_2025_911tris": "caa_911tris_v2019"
+      },
+      "infoleg_text": {
+        "res34_2025_916bis": "infoleg_414492",
+        "res34_2025_911tris": "infoleg_414492"
+      },
+      "evidence_date": {
+        "res34_2025_916bis": "d20250626",
+        "res34_2025_911tris": "d20250626"
+      }
+    },
+    "scales": {
+      "evidence_date": {
+        "divisor": 1000,
+        "values": {"d20250626": 20250626}
+      }
+    }
+  }
+}
