@@ -52,7 +52,37 @@ pub(super) fn instance_value(model: &Model) -> Value {
     if let Some(value) = completeness_value(model) {
         entries.push(("completeness", value));
     }
+    if let Some(value) = scales_value(model) {
+        entries.push(("scales", value));
+    }
     obj_vec(entries)
+}
+
+/// The canonical scale map, sorted; absent or empty emits nothing.
+fn scales_value(model: &Model) -> Option<Value> {
+    let scales = model.scales.as_ref()?;
+    if scales.by_arrow.is_empty() {
+        return None;
+    }
+    Some(Value::Object(
+        scales
+            .by_arrow
+            .iter()
+            .map(|(arrow, scale)| {
+                (
+                    arrow.0.clone(),
+                    serde_json::json!({
+                        "divisor": scale.divisor,
+                        "values": scale
+                            .values
+                            .iter()
+                            .map(|(spelling, number)| (spelling.0.clone(), serde_json::json!(number.get())))
+                            .collect::<serde_json::Map<String, Value>>(),
+                    }),
+                )
+            })
+            .collect(),
+    ))
 }
 
 /// The canonical completeness set, sorted; absent or empty emits nothing.

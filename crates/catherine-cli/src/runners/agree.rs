@@ -22,6 +22,7 @@ use crate::composition::warn_duplicate_inputs;
 use crate::dispatch::Ctx;
 use crate::run::{load_model_with_rows, write_envelope};
 use catherine_analysis::agree::{self, Absence, Disagreement, Side};
+use catherine_analysis::radius::{self, RadiusReport};
 use genesis::envelope::{Envelope, EnvelopeKind, Warning};
 use std::io::Write;
 
@@ -46,18 +47,22 @@ pub fn run_agree(
     };
     let disagreements = agree::agree(&a, &b, &names_a, &names_b);
     let absences = agree::absences(&a, &b, &names_a, &names_b);
+    let measured = radius::radius(&a, &b, &names_a, &names_b);
     let report = AgreementReport {
         disagreements: &disagreements,
         absences: &absences,
+        measured: &measured,
     };
     emit_agreement(&report, model_path, second_path, ctx)
 }
 
-/// The agree runner's two witness lists, bundled so the emit/envelope
-/// tail stays under the arity gate.
+/// The agree runner's witness lists plus its radius measurement, bundled
+/// so the emit/envelope tail stays under the arity gate. The radius is a
+/// measurement beside the witnesses — it never gates the exit code.
 struct AgreementReport<'a> {
     disagreements: &'a [Disagreement],
     absences: &'a [Absence],
+    measured: &'a RadiusReport,
 }
 
 /// The emit/envelope tail of [`run_agree`]: the warning channel, the
@@ -81,6 +86,7 @@ fn emit_agreement(
         for line in render_absences(report.absences, model_path, second_path) {
             let _ = writeln!(ctx.stdout, "{line}");
         }
+        render_radius(report.measured, ctx.stdout);
     }
     if clean {
         0
@@ -101,6 +107,13 @@ fn agree_envelope<'a>(
         AgreeData {
             disagreements: report.disagreements.iter().map(Into::into).collect(),
             absences: report.absences.iter().map(Into::into).collect(),
+            consistency_radius: report.measured.value,
+            radius_breakdown: report
+                .measured
+                .breakdown
+                .iter()
+                .map(Into::into)
+                .collect(),
         },
         warnings,
         Vec::new(),
@@ -118,6 +131,29 @@ struct AgreeData<'a> {
     /// pre-change output.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     absences: Vec<AbsenceDto<'a>>,
+    /// The consistency radius measurement: the aggregate sup over
+    /// compared cells, `null` when nothing was compared (beads
+    /// `catherine-s3t`). A measurement, never an exit gate.
+    consistency_radius: Option<f64>,
+    /// Per-arrow field radii with distance > 0, sorted by arrow name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    radius_breakdown: Vec<RadiusDto<'a>>,
+}
+
+/// The wire shape of one field's radius.
+#[derive(Serialize)]
+struct RadiusDto<'a> {
+    arrow: &'a str,
+    radius: f64,
+}
+
+impl<'a> From<&'a (Ident, f64)> for RadiusDto<'a> {
+    fn from(field: &'a (Ident, f64)) -> Self {
+        RadiusDto {
+            arrow: &field.0 .0,
+            radius: field.1,
+        }
+    }
 }
 
 /// The wire shape of one absence: the declaring side spelled as the
@@ -198,6 +234,18 @@ fn render_absences(absences: &[Absence], a_path: &str, b_path: &str) -> Vec<Stri
             )
         })
         .collect()
+}
+
+/// The §5 radius line, when the measurement is defined — one line,
+/// naming the argmax field when there is one.
+fn render_radius(measured: &RadiusReport, stdout: &mut impl Write) {
+    if let Some(value) = measured.value {
+        let line = match &measured.max_field {
+            Some(field) => format!("consistency radius: {value:.6} (max field: {})", field.0),
+            None => format!("consistency radius: {value:.6}"),
+        };
+        let _ = writeln!(stdout, "{line}");
+    }
 }
 
 /// A projected value's name, or `undefined` for a dangling cell.

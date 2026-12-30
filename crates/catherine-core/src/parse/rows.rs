@@ -109,6 +109,89 @@ pub(super) fn check_completeness(
     }))
 }
 
+/// The declared per-arrow numeric scales (`instance.scales`, format
+/// 1.11, beads `catherine-s3t`): the positive integer divisor that
+/// makes a numeric difference read as one full unit of disagreement
+/// (design note `docs/design/consistency-radius-2026-12-30.md`). Every
+/// key must be a declared schema arrow; a zero divisor is rejected — it
+/// divides by zero and asserts nothing about nearness. Absent or empty
+/// is `None` (hash-neutral).
+pub(super) fn check_scales(
+    instance: &super::schema::RawInstance,
+    arrows: &BTreeMap<Ident, crate::model::Arrow>,
+    spans: &super::spans::Spans,
+) -> Result<Option<crate::model::Scales>, crate::error::ParseError> {
+    let raw = &instance.scales;
+    if raw.is_empty() {
+        return Ok(None);
+    }
+    let ctx = ScaleCtx { arrows, spans };
+    let by_arrow = raw
+        .iter()
+        .map(|(name, raw_scale)| check_scale_entry(&ctx, name, raw_scale))
+        .collect::<Result<std::collections::BTreeMap<_, _>, crate::error::ParseError>>()?;
+    Ok(Some(crate::model::Scales { by_arrow }))
+}
+
+/// The declared arrows and the span scan the scale entries check
+/// against.
+struct ScaleCtx<'a> {
+    arrows: &'a BTreeMap<Ident, crate::model::Arrow>,
+    spans: &'a super::spans::Spans,
+}
+
+/// One scale entry: the arrow must be declared, the divisor strictly
+/// positive, every mapped number finite.
+fn check_scale_entry(
+    ctx: &ScaleCtx<'_>,
+    name: &str,
+    raw_scale: &super::schema::RawArrowScale,
+) -> Result<(Ident, crate::model::ArrowScale), crate::error::ParseError> {
+    let node = format!("/instance/scales/{name}");
+    if !ctx.arrows.contains_key(&Ident(name.to_string())) {
+        return Err(ctx.spans.syntax_key(
+            "/instance/scales",
+            name,
+            format!("instance scales name undeclared arrow `{name}`"),
+        ));
+    }
+    if raw_scale.divisor == 0 {
+        return Err(ctx
+            .spans
+            .syntax(&node, "instance scale must be a positive number"));
+    }
+    let values = check_scale_values(ctx.spans, &node, raw_scale)?;
+    Ok((
+        Ident(name.to_string()),
+        crate::model::ArrowScale {
+            divisor: raw_scale.divisor,
+            values,
+        },
+    ))
+}
+
+/// One scale entry's value map: every spelling an identifier, every
+/// mapped number finite.
+fn check_scale_values(
+    spans: &super::spans::Spans,
+    node: &str,
+    raw_scale: &super::schema::RawArrowScale,
+) -> Result<
+    std::collections::BTreeMap<Ident, crate::model::MappedNumber>,
+    crate::error::ParseError,
+> {
+    raw_scale
+        .values
+        .iter()
+        .map(|(spelling, number)| {
+            let mapped = crate::model::MappedNumber::finite(*number).ok_or_else(|| {
+                spans.syntax(node, "instance scale must map to a finite number")
+            })?;
+            Ok((Ident(spelling.clone()), mapped))
+        })
+        .collect::<Result<std::collections::BTreeMap<_, _>, crate::error::ParseError>>()
+}
+
 /// One completeness name: ident charset, then declaredness — the
 /// declaration may only name schema objects.
 fn check_declaration_name(

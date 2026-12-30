@@ -98,6 +98,22 @@ pub(super) struct RawInstance {
     /// (hash-neutral).
     #[serde(default)]
     pub(super) completeness: Vec<String>,
+    /// Additive `instance.scales` (format 1.11, `catherine-s3t`): per
+    /// arrow, the divisor + value map that makes a numeric difference
+    /// read as graded distance. Absent in every earlier document
+    /// (hash-neutral).
+    #[serde(default)]
+    pub(super) scales: BTreeMap<String, RawArrowScale>,
+}
+
+/// One raw scale entry: the positive integer divisor and the
+/// spellings mapped into numbers.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct RawArrowScale {
+    #[serde(default)]
+    pub(super) values: BTreeMap<String, f64>,
+    pub(super) divisor: u64,
 }
 
 /// The highest additive minor this build's parser knows. Additive minors
@@ -122,6 +138,8 @@ pub(super) struct RawInstance {
 /// 9 = the orders' `connection` field (add-declared-object-orders
 /// tasks 3.1-3.2, the Galois connection; absent is hash-neutral);
 /// 10 = the `instance.completeness` field (add-declared-completeness;
+/// absent or empty is hash-neutral);
+/// 11 = the `instance.scales` field (catherine-s3t consistency radius;
 /// absent or empty is hash-neutral).
 ///
 /// The single source of truth: the version gate, the error message, and
@@ -142,7 +160,7 @@ macro_rules! known_version {
         );
     };
 }
-known_version!(10);
+known_version!(11);
 
 /// The version gate: `MAJOR.MINOR`, present, well-formed, known major, minor within `KNOWN_MINOR`.
 pub(super) fn check_version(

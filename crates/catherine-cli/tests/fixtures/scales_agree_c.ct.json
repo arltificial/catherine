@@ -1,0 +1,22 @@
+{
+  "format_version": "1.11",
+  "schema": {
+    "objects": ["Amendment", "Date"],
+    "arrows": [
+      {"name": "signing_date", "src": "Amendment", "tgt": "Date"}
+    ],
+    "equations": []
+  },
+  "instance": {
+    "rows": {"Amendment": ["a0", "a1"], "Date": ["d20261215", "d20261216"]},
+    "tables": {
+      "signing_date": {"a0": "d20261215", "a1": "d20261216"}
+    },
+    "scales": {
+      "signing_date": {
+        "divisor": 1000,
+        "values": {"d20261215": 20261215, "d20261216": 20261216}
+      }
+    }
+  }
+}

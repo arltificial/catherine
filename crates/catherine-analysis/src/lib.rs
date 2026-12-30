@@ -42,6 +42,7 @@ pub mod parallel;
 pub mod pattern;
 pub mod projection;
 pub mod query;
+pub mod radius;
 pub mod rewrite;
 pub mod rule_lens;
 pub mod schema_diff;

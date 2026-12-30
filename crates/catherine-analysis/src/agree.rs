@@ -161,7 +161,7 @@ pub fn agree(a: &Model, b: &Model, names_a: &RowNames, names_b: &RowNames) -> Ve
 /// name: side A's declared order, each name paired with side B's dense
 /// row of the same name. Names present on only one side are absent —
 /// agreement over the shared sub-schema, never a completeness claim.
-fn matched_rows(
+pub(crate) fn matched_rows(
     object: &Ident,
     names_a: &RowNames,
     names_b: &RowNames,
@@ -183,7 +183,7 @@ fn matched_rows(
 
 /// One arrow cell of one instance; `None` for a dangling cell or an
 /// out-of-space row.
-fn cell(model: &Model, arrow: &Ident, row: RowId) -> Option<RowId> {
+pub(crate) fn cell(model: &Model, arrow: &Ident, row: RowId) -> Option<RowId> {
     model
         .instance
         .values

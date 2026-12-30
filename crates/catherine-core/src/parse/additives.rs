@@ -73,6 +73,7 @@ fn model_input(
         row_index: checked.row_index,
         values: checked.values,
         completeness: checked.completeness,
+        scales: checked.scales,
         schema_map,
         rule_presentation,
         instance_map,

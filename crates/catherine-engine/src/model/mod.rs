@@ -21,9 +21,10 @@ use std::collections::BTreeMap;
 
 mod completeness;
 mod relations;
-
+mod scales;
 pub use completeness::Completeness;
 pub use relations::{Connection, Coproduct, Key, Order, Pullback};
+pub use scales::{ArrowScale, MappedNumber, Scales};
 
 /// A declared identifier. The parser guarantees `[A-Za-z_][A-Za-z0-9_]*`
 /// (`invalid_ident` otherwise) — the type carries no validity re-check.
@@ -381,11 +382,11 @@ pub struct Model {
     pub schema_map: Option<SchemaMap>,
     pub rule_presentation: Option<RulePresentation>,
     pub instance_map: Option<InstanceMap>,
-    /// Additive `instance.completeness` (format 1.10,
-    /// `add-declared-completeness`): the closed-world declaration.
-    /// `None` when absent or empty — hash-neutral for every earlier
-    /// document.
+    /// Additive `instance.completeness` (format 1.10): closed-world
+    /// declaration; `None` (hash-neutral) when absent or empty.
     pub completeness: Option<Completeness>,
+    /// Additive `instance.scales` (format 1.11): per-arrow numeric divisors; hash-neutral when absent/empty.
+    pub scales: Option<Scales>,
 }
 
 impl Model {

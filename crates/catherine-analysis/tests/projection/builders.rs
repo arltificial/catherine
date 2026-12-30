@@ -20,6 +20,7 @@ pub(crate) fn empty_model(schema: Schema) -> Model {
         rule_presentation: None,
         instance_map: None,
         completeness: None,
+        scales: None,
     }
 }
 
@@ -118,6 +119,7 @@ pub(crate) fn model(schema: Schema, instance: Instance) -> Model {
         rule_presentation: None,
         instance_map: None,
         completeness: None,
+        scales: None,
     }
 }
 

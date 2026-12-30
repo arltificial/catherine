@@ -153,6 +153,7 @@ fn cycle_model(n: usize) -> Model {
         rule_presentation: None,
         instance_map: None,
         completeness: None,
+        scales: None,
     };
     assert_eq!(
         model.instance.rows[&Ident("a".to_string())].len(),
@@ -192,6 +193,7 @@ fn involution_model(n: usize) -> Model {
         rule_presentation: None,
         instance_map: None,
         completeness: None,
+        scales: None,
     }
 }
 
@@ -219,6 +221,7 @@ fn twins_model(n: usize) -> Model {
         rule_presentation: None,
         instance_map: None,
         completeness: None,
+        scales: None,
     };
     assert!(
         model.instance.rows[&Ident("a".to_string())].len() == n,
@@ -250,6 +253,7 @@ fn collapse_model(n: usize) -> Model {
         rule_presentation: None,
         instance_map: None,
         completeness: None,
+        scales: None,
     };
     assert_ne!(
         model.instance.rows[&Ident("a".to_string())].len(),
