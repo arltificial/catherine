@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- serde_json bumped to 1.0.157 in the lockfile, clearing
+  RUSTSEC-2026-0649 / RUSTSEC-2026-0650 / RUSTSEC-2026-0659. RUSTSEC-2026-0650
+  (stack overflow parsing `Value` from untrusted input) is this CLI's
+  exposure — `catherine` parses arbitrary `.ct.json` documents; the
+  RawValue surface of RUSTSEC-2026-0649 is unused by the workspace.
+
 ### Fixed
 
 - `catherine agree` compared reference cells by the target's position
