@@ -25,7 +25,7 @@ use catherine_core::findings::{EpistemicLabel, Finding, FindingKind, ViolationWi
 use catherine_core::hash::model_hash;
 use catherine_core::instance::TypedInstance;
 use catherine_core::model::RowId;
-use catherine_core::parse::parse;
+use catherine_core::parse::{parse, KNOWN_MINOR};
 
 /// A format template with the equation slot and the instance slots the
 /// check tests fill. The fixtures' `1.3` pins Decision 5: no per-feature
@@ -274,11 +274,11 @@ fn dangling_side_stays_not_evaluable_not_identity() {
     );
 }
 
-/// Decision 5: `1.7` is the known minor of this change's landing; the
-/// cap has since moved (1.9, the orders' connection) — above the cap is
-/// rejected at the `format_version` node, the only rejection boundary.
+/// Decision 5: this change's landing minor stays accepted; the cap has since
+/// moved on — one past `KNOWN_MINOR` is rejected at the `format_version`
+/// node, the only rejection boundary (the cap is derived, not pinned).
 #[test]
-fn known_minor_is_1_7_and_1_8_is_rejected() {
+fn landing_minor_is_accepted_and_above_the_cap_is_rejected() {
     let mut text = doc(INVOLUTION, (r#""a""#, r#""a": "a""#));
     assert_eq!(
         parsed(&text).format_version.minor,
@@ -287,13 +287,13 @@ fn known_minor_is_1_7_and_1_8_is_rejected() {
     );
     text = text.replace("\"1.3\"", "\"1.7\"");
     assert_eq!(parsed(&text).format_version.minor, 7);
-    let too_new = text.replace("\"1.7\"", "\"1.10\"");
+    let too_new = text.replace("\"1.7\"", &format!("\"1.{}\"", KNOWN_MINOR + 1));
     let Err(ParseError::Semantic(error)) = parse(&too_new) else {
         panic!("an unknown minor is accepted")
     };
     assert_eq!(error.code, ErrorCode::UnsupportedVersion);
     assert!(
-        error.message.contains("known version is 1.9"),
+        error.message.contains(&format!("known version is 1.{KNOWN_MINOR}")),
         "the message states the cap: {}",
         error.message
     );

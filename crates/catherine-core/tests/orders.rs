@@ -26,7 +26,7 @@ use catherine_core::canonical::{canonical_bytes, serialize};
 use catherine_core::error::{ErrorCode, ParseError};
 use catherine_core::hash::model_hash;
 use catherine_core::model::{Ident, Model};
-use catherine_core::parse::parse;
+use catherine_core::parse::{parse, KNOWN_MINOR};
 
 /// A format template with one `__SECTION__` slot (the orders section or
 /// nothing) and the instance slots the check tests fill. The schema is
@@ -293,9 +293,9 @@ fn absent_orders_are_hash_neutral() {
     );
 }
 
-/// Scenario "Current major parses": 1.8 known; 1.10 rejected at the cap
-/// 1.9 (no per-feature version floor applies; the bump is atomic with
-/// the section's parse).
+/// Scenario "Current major parses": 1.8 known; one past `KNOWN_MINOR` rejected
+/// at the cap (no per-feature version floor applies; the bump is atomic with
+/// the section's parse; the cap is derived, not pinned).
 #[test]
 fn current_major_parses_a_1_8_document() {
     let text = fill(
@@ -315,14 +315,17 @@ fn current_major_parses_a_1_8_document() {
 
     let too_new = text.replace(
         "\"format_version\": \"1.8\"",
-        "\"format_version\": \"1.10\"",
+        &format!("\"format_version\": \"1.{}\"", KNOWN_MINOR + 1),
     );
     let Err(ParseError::Semantic(error)) = parse(&too_new) else {
         panic!("an unknown minor is accepted")
     };
     assert_eq!(error.code, ErrorCode::UnsupportedVersion);
     assert_eq!((error.line, error.column), (2, 21));
-    assert!(error.message.contains("known version is 1.9"), "{error}");
+    assert!(
+        error.message.contains(&format!("known version is 1.{KNOWN_MINOR}")),
+        "{error}"
+    );
 }
 
 #[path = "orders/laws.rs"]

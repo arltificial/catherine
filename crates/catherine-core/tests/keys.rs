@@ -19,7 +19,7 @@ use catherine_core::canonical::{canonical_bytes, serialize};
 use catherine_core::error::{ErrorCode, ParseError};
 use catherine_core::hash::model_hash;
 use catherine_core::model::{ConstraintStatus, Ident, Key};
-use catherine_core::parse::parse;
+use catherine_core::parse::{parse, KNOWN_MINOR};
 use serde_json::{json, Value};
 
 /// A document parsed, or the test fails loudly naming the expectation.
@@ -262,8 +262,9 @@ fn absent_keys_are_hash_neutral() {
     );
 }
 
-/// Scenario "Current major parses": 1.5 is known; 1.10 is not (the cap is
-/// 1.9 since the add-declared-object-orders connection).
+/// Scenario "Current major parses": 1.5 is known; one past `KNOWN_MINOR` is
+/// not (the cap is `schema.rs`'s `known_version!` literal, derived here —
+/// never a test-side pin).
 #[test]
 fn current_major_parses_a_1_5_document() {
     let current = key_document(r#"{"object": "capture", "arrows": ["capture_source"]}"#)
@@ -273,15 +274,19 @@ fn current_major_parses_a_1_5_document() {
 
     let too_new = current.replace(
         "\"format_version\": \"1.5\"",
-        "\"format_version\": \"1.10\"",
+        &format!("\"format_version\": \"1.{}\"", KNOWN_MINOR + 1),
     );
-    let ParseError::Semantic(semantic) = parse_error(&too_new, "1.10 is unknown") else {
+    let ParseError::Semantic(semantic) =
+        parse_error(&too_new, "the above-cap minor is unknown")
+    else {
         panic!("an unknown minor is a semantic rejection");
     };
     assert_eq!(semantic.code, ErrorCode::UnsupportedVersion);
     assert_eq!((semantic.line, semantic.column), (2, 21));
     assert!(
-        semantic.message.contains("known version is 1.9"),
+        semantic
+            .message
+            .contains(&format!("known version is 1.{KNOWN_MINOR}")),
         "the message states the cap: {}",
         semantic.message
     );

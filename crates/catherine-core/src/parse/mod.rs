@@ -79,9 +79,9 @@ use std::collections::BTreeMap;
 use tables::check_tables;
 
 /// Parse a `.ct.json` v1 model document. Accepted additive minors of the
-/// current major (1) are capped at `KNOWN_MINOR` (currently 9, re-exported
-/// here with the matching `KNOWN_VERSION_HINT` remediation text);
-/// higher minors are rejected with `unsupported_version` — never guessed.
+/// current major (1) are capped at `KNOWN_MINOR` (re-exported here with
+/// the matching `KNOWN_VERSION_HINT` remediation text); higher minors are
+/// rejected with `unsupported_version` — never guessed.
 /// Malformed presentations rejected with line-accurate
 /// errors. Check order (documented in the crate README): version →
 /// schema objects → arrows → equations → keys → coproducts → pullbacks →
