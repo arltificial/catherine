@@ -2060,3 +2060,35 @@
   Fork for next session: (a) add-claim-status-quad implementation, (b) add-sql-check-emitter implementation, (c) Kani lane 6g2 task 3 provocation pass, (d) H-P1 experiment over bogart snapshots. None blocking; pick by priority — 6g2 is P1.
   
   Refs: bd catherine-6g2 parked note (bd-primary for the lane); bd catherine-25y/g8z close notes; docs/design/{claim-status-quad,sql-check-emitter}-2026-12-29.md; ops facts routed today to repo env.md (#pretender red-gate authoring, bd export stdout). Previous entry: none (new topic).
+- 2026-12-30T04:43:19Z [id:a4481186c2e1a79bba5aec03915739467821e2ffaaa61f9decae8381cf3a27f2] (#obstruction-arcs) Format: 1
+  Timestamp: 2026-12-30T00:00:00Z (UTC, composed at stash; wall clock slightly later)
+  Repo: git@at:arltificial/catherine.git (branch main, worktree .git)
+  HEAD: 747c668335b11dd7791ce9cef67eb9168c40cdfb — composition families (catherine-svn)
+  Session: omp 01a2c43b-3f7d-70c2-b6eb-15180f117708 (cross-session continuation from the 2026-12-29 handoff)
+  
+  Task: continue the review-remediation + obstruction-family arc on catherine after the corpus harvest.
+  
+  State (all landed, verified, beads closed):
+  - catherine-02d declared completeness (69a999ddc4), catherine-s3t consistency radius / format 1.11 (2276db3395), catherine-gfp agree-surface families (225e76d9b9), catherine-svn composition families (747c668335) — each with design note under docs/design/, red gates observed failing then green, full suite 46 ok.
+  - Beads closed: 02d, s3t, gfp, svn. Nothing claimed; bd ready = 2uf (Kani chain 6g2 step 1/3), 6j4 (CAA fixture, unblocked by s3t), r3i (refuted post-quad), 5i1 (P3 investigate).
+  
+  Next action: pick the next ready bead — natural order is catherine-6j4 (small fixture slice) or catherine-2uf (heavier Kani chain). Standard per-bead loop: bd claim -> design note -> red CLI gate -> implement -> pretender clean -> commit via eval commit namespace -> bd close with notes.
+  
+  Essential constraints/limits:
+  - pretender lint gate (lefthook pre-commit, strict+gate both run): app fn_lines<=30, params<=4, file<=400; test fn<=80, unwraps<=5, lazy_cluster<=3 (also flags >=3 similar helper builders — spell instances fully, no shared scaffold); mut_ratio<=0.30 (prefer fold+BTreeSet collect, no `let mut` sorting). Full-file mode catches what --diff-only misses: always `pretender check --mode strict` before committing.
+  - Version-hint pin in crates/catherine-cli/tests/cli.rs must track KNOWN_MINOR bumps (now 1.11).
+  - Known pre-existing failure, do NOT fix: claim_without_a_row_fails_the_gate (crates/catherine-cli/tests/expressibility_gaps/runner.rs:293) — docs gate on docs/design/claim-status-quad-2026-12-29.md, owned by the add-claim-status-quad arc.
+  - .whisper/branches/main/notes.usage.jsonl is tooling-owned, never commit it.
+  - Conservative git: commits authorized and done; push (git push, bd dolt push) NOT authorized yet — user must say so.
+  - Edit-tool: avoid @@:before/@@:after anchors (duplicate-line history); prefer @@:find/@@:rep; new files via write.
+  - Cross-document dangling cells are parse-time rejections; commonly-declared cells must agree across docs (row_conflict) — composition fixtures need mirrored cells.
+  
+  Validation: cargo test -p catherine-core -p catherine-analysis -p catherine-cli -p catherine-engine — 46 ok, only the known docs-gate failure. Not run: push.
+  
+  Blockers: none. Unknowns: user's pick of next bead; whether push gets authorized this session.
+- 2026-12-30T21:05:36Z [id:f53a5e3e736683066be771f329d3f478011431211df2334548fb1e00d2d7f07b] (#ci-red-and-hookpaths) Format: 1 | 2026-12-30T21:05Z | repo at/arltificial/catherine (ssh) | branch main | HEAD 6d5012d (v0.8.0 tagged, released: GH release live, crates.io core/analysis/ledger/cli 0.8.0 — do NOT re-tag or re-publish; publish job skips existing versions idempotently) | session close 2026-12-30 18:04 -03 | Previous entry: none.
+  Task: clear the two main-CI/debt followups left by the 0.8.0 cut.
+  State: (1) CI on main is red since 2f5ac91 — draft openspec change add-diagram-surface fails 'openspec validate' (4 requirements >500 chars: cli/spec.md 'catherine diagram joins the command surface', diagram/spec.md 'Rails wires and honest absence', 'Islands partition the render', 'Output formats are dot mermaid edges JSON envelope'); fix = split each into shorter requirements/scenarios in openspec/changes/add-diagram-surface/specs/*/spec.md; NOTE release workflow deliberately skips openspec validate (drafts must not block tags) so only the CI workflow is affected. (2) lefthook hooksPath noise (details in repo slot topic toolchain-gates) — pick remediation: lefthook install --force into .beads/hooks, or drop one of the two competing hooksPath configs.
+  Next: bd ready lists catherine-2uf (P2 interned kernel core, Kani chain 1/3, unblocks 6g2), catherine-r3i, catherine-5i1.
+  Validation: ah check --run-tests = 319 passed 0 findings at 6d5012d; just ci all green locally; release run 52802292930 success.
+  Unresolved: none beyond the two items above. No claims held on main (verified at close). No secrets.
