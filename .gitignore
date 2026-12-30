@@ -41,3 +41,9 @@ crates/catherine-verus/parity/target
 
 # Souffle run outputs (regenerable — notes/falsification/README.org)
 fixtures/falsification/baseline2/out/
+
+# tool data dirs (managed by `ddl init --gates`)
+
+# ddl: tracked beads export negates the global ignore (DDL-9kz.2)
+!.beads/
+.beads/embeddeddolt/

@@ -5,13 +5,6 @@ See .dont/ for grounded-claim workflow.
 <!-- provenance: generator=pretender version=0.12.3 source=DONT sha=62570e95 -->
 <!-- DONT:END -->
 
-<!-- OPENSPEC:START -->
-<!-- openspec: managed block -->
-See openspec/ for spec-driven development.
-
-<!-- provenance: generator=pretender version=0.12.3 source=OPENSPEC sha=f3e72eb1 -->
-<!-- OPENSPEC:END -->
-
 <!-- ah:managed:start -->
 ## espectacular
 
@@ -106,24 +99,7 @@ Keep this managed block so `wai init` can refresh the instructions.
 <!-- provenance: generator=wai version=0.13.0 source=WAI sha=a055fe02 -->
 <!-- WAI:END -->
 
-<!-- DDL:START -->
 
-## dulce-de-leche (ddl v0.9.0)
-
-Orchestrator for the charly-vibes tool ecosystem. Run `ddl init` to
-install and configure all tools. Run `ddl status` for a health overview.
-
-Commands:
-- init     Bootstrap the toolset
-- install  Install a single tool
-- status   Show health overview
-- doctor   Run diagnostics
-- version  Show versions
-- upgrade  Update tools
-- migrate  Migrate configs
-- scope    Show active .ddl/
-
-<!-- DDL:END -->
 
 <!-- WAI:REFLECT:REF:START -->
 ## Accumulated Project Patterns
@@ -138,59 +114,65 @@ context before starting research or creating tickets.
 
 <!-- provenance: generator=wai version=0.13.0 source=WAI:REFLECT:REF sha=73879972 -->
 <!-- WAI:REFLECT:REF:END -->
+<!-- DDL:START -->
+## dulce-de-leche (ddl v0.16.0)
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
-## Beads Issue Tracker
+Orchestrator for the charly-vibes tool ecosystem. Run `ddl init` to
+install and configure all tools. Run `ddl status` for a health overview.
 
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+Commands:
+- init     Bootstrap the toolset
+- install  Install a single tool
+- status   Show health overview
+- doctor   Run diagnostics
+- version  Show versions
+- upgrade  Update tools
+- migrate  Migrate configs
+- scope    Show active .ddl/
 
-### Quick Reference
+## Beads storage semantics
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
+- The live bd database is per-machine — it is never committed.
+- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
+- Git is the sync mechanism: commit and pull/push the export like any
+  tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
 
-### Rules
+## Session-close protocol (every harness, every session)
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+A work session is NOT complete when the edits are done — it is complete
+when the tracker and git reflect it. Close out with this ritual:
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
+1. File issues for remaining work: `bd create <title>` (bd owns issue
+   lifecycle; do not leave follow-ups in chat or TODO comments).
+2. Run the quality gates: `just ci` (tests/linters/build; red -> green
+   before you commit).
+3. Close finished work with evidence: `bd close <id> -r "<what shipped,
+   how verified>"`.
+4. Export the tracker (git is the sync mechanism; the global gitignore
+   excludes `.beads/`, hence the forced add):
+   `bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit`
+5. `git pull --rebase` then `git push`. Work is NOT complete until the
+   push succeeds; never say "ready to push when you are" — push.
+6. `wai close` so the next session can resume cleanly.
 
-## Agent Context Profiles
+## bd
 
-The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
+- Tracker storage: the live bd database is per-machine and never committed; `.beads/issues.jsonl` is the committed export — commit and pull/push it like any tracked file; never merge stores by hand.
+- Session close exports the tracker:
+  `bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit`
 
-- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
-- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
-- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
+## openspec
 
-## Session Completion
+- Work from an openspec change: propose in `openspec/changes/<id>/` before building, keep tasks ticked as you go, and run `ah check --changes <id>` before declaring done.
 
-This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
+## Guides
 
-1. **File issues for remaining work** - Create beads for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **Handle git/sync by active profile**:
-   ```bash
-   # Conservative/minimal/default: report status and proposed commands; wait for approval.
-   git status
+Read a guide when its trigger applies:
 
-   # Team-maintainer opt-in only, unless current instructions forbid it:
-   git pull --rebase
-   bd dolt push
-   git push
-   git status
-   ```
-5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
+- Read when writing or validating behavioral scenarios and change bindings. — .ddl/agents/ah.md
+- Read before any tracker work: creating, updating, or exporting issues. — .ddl/agents/bd.md
+- Read before claiming a task is done or skipping verification. — .ddl/agents/dont.md
+- Read before proposing, changing, or archiving a spec change. — .ddl/agents/openspec.md
+- Read before recalling or appending to the knowledge workspace. — .ddl/agents/turu.md
 
-**Critical rules:**
-- Explicit user or orchestrator instructions override this Beads block.
-- Do not commit or push without clear authority from the active profile or the current user request.
-- If a required sync or push is blocked, stop and report the exact command and error.
-<!-- END BEADS INTEGRATION -->
+<!-- DDL:END -->

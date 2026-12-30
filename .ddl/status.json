@@ -1,0 +1,364 @@
+{
+  "ok": true,
+  "envelope_version": "0.1",
+  "schema_version": "repo-status.v1",
+  "generated_at": "2026-12-30T13:54:27.595102974+00:00",
+  "header": "Repo status record — produced by ddl (ddl status --refresh); the generated_at timestamp is the write stamp of this record, and this file (.ddl/status.json) is the single source of truth for repo status. Hand-written status documents are not authoritative.",
+  "data": {
+    "feeds": [
+      {
+        "name": "podras",
+        "status": "unavailable",
+        "detail": "no brief in this repository (no BRIEF.md, BRIEF.json, or .podras/)"
+      },
+      {
+        "name": "bd",
+        "observed_at": "2026-12-30T13:54:27.412139402+00:00",
+        "staleness": "fresh",
+        "payload": [
+          {
+            "acceptance_criteria": "just verify reports proved per phase-1 harness under budgeted invocation; cargo test --workspace green; ah check green; openspec validate --strict green; no String/BTreeMap<Ident,_> op charged to the solver in the symbolic path (harness synthesis and finding render only).",
+            "comment_count": 0,
+            "created_at": "2026-11-19T16:53:53Z",
+            "created_by": "arltificial",
+            "defer_until": "2027-02-28T00:53:23Z",
+            "dependencies": [
+              {
+                "created_at": "2026-11-19T16:53:53Z",
+                "created_by": "arltificial",
+                "depends_on_id": "catherine-amh",
+                "issue_id": "catherine-6g2",
+                "metadata": "{}",
+                "type": "discovered-from"
+              }
+            ],
+            "dependency_count": 0,
+            "dependent_count": 1,
+            "description": "Kani 0.68's model of String-keyed BTreeMap ops (memcmp unrolled to the unwind cap) dominates symbolic execution at every harness granularity; all 11 lane harnesses are undetermined at 8 GB/300s (ledger/kani/0001 hold verdict, catherine-amh records the wall).\n\nThe recorded revisit trigger (docs/kani-lane.md dispositions): intern idents kernel-side — usize/nid keys in the execution path, Ident only at the API edge. Port the execution engine (TypedInstance::build classification, compose, equation/key/coproduct/pullback families, witness soundness) to an interned, Vec-indexed core; compile schema+instance to nids once at entry (concrete-key work), render findings back to Ident witnesses at exit. No String op on the symbolic path. Public check() output stays byte-identical (259 contract tests + fixtures/parity pin it).\n\nDeliverables (red→green→refactor):\n1. Red: lane provocation pass (scripts/provoke-kani-harnesses.sh) captures at least one deterministic reproduction (counterexample or failure) per harness family under the 8 GB budget.\n2. Green: per-harness outcomes from just verify — proved (or resolved counterexample per Decision 5) for the panic-freedom and witness-soundness families at declared bounds; timings recorded in target/kani-timings.txt.\n3. Refactor: parsed-path family walkers in checks.rs/coproducts.rs/pullbacks.rs deleted after the engine is the only check path; docs/kani-lane.md results + dispositions updated; ledger decision re-recorded per stop gate; openspec tasks 3-5 checked.\n\nPhase 2 (taxonomy disjointness, search honesty) stays unfunded unless the stop-gate re-record extends the lane (design Decision 6).",
+            "id": "catherine-6g2",
+            "issue_type": "epic",
+            "labels": [
+              "kani",
+              "kernel"
+            ],
+            "notes": "Lane history (reconstructed 2026-11-21 from ledger/kani/0001-0004 and docs/kani-lane.md — an earlier --notes update overwrote the prior text; substance preserved here, verbatim wording not recoverable from the ticket view).\n2026-11-18/19 — interning arc: kernel-side interned execution core (dense usize ids, no Ident-keyed map on the proven path), engine split into crates/catherine-engine + crates/catherine-kani harness crate, solver-shaped engine (insertion sort, linear scans, capacity-asserted pushes, mem::forget at harness tails). All 11 harnesses undetermined at 8GB/300s (ledger 0001-0003).\n2026-11-21 — wall corrected (ledger 0004): the residual is propositional-reduction MEMORY (>24GB), not solve time; no solver ever ran under the cap. Solver tuning retired; budget stays closed.\n2026-11-21 — phase 1 arena landed (engine/store.rs Bounded<T,CAP>, array-backed under cfg(kani), Vec-backed otherwise): build_panic_freedom formula halved (symex 70.6s, steps 726k, 11917 VCCs after simplification) and the solver is reached at the 8GB standard. Partitioning the build obligation per family (Decision 4) landed 4 PROVED harnesses: build_panic_freedom_equation (18.7s, 1.24GB), _key (17.6s, 1.20GB), _coproduct (18.7s, 1.29GB), _pullback (36.5s, 1.89GB). Next: arena the walkers (families.rs/pullback.rs) and the lane/compile constructors for the walker and soundness families.\n2026-11-23 — walker arena round 2 (ledger 0006-dd08ae9e): temporaries arena landed (ARROWS_CAP, Bounded sort/dedup on pushed prefixes, bounded coproduct witness, direct pullback emission); the dangling family's per-cell violations scan (measured walker symex wall) replaced by per-slot flags derived in one pass — the family verifies in 47.7 s at the standard as an isolated probe. Remaining wall: engine_compose under the families' symbolic forks (pointer-validity machinery per re-expansion); check_*/soundness_* stay undetermined, disposition + concrete-bound-resolution revisit trigger recorded in docs/kani-lane.md. Contract suite, clippy, fmt green.\nParked 2026-11-24T19:05Z. Done: the key and coproduct families fully verify at the 300s/8GB standard - lane passes end to end, 14 of 18 declared harnesses proved (check_key, soundness_key, check_coproduct, soundness_coproduct, soundness_coproduct_collision new this round; ledger/kani/0010 sealed; commits 3076c9a code + 28ffc25 record, pushed to origin/main). Landed levers: per-family partition entries + FindingSink walkers, key flat concrete-index scan, coproduct mirror strip, per-kind soundness dispatch, coproduct claim split per witness shape (18 declared), coproduct soundness unwind sized 8->4 (shape's concrete loop bound), lane --exact anchoring. Safe to resume from: 28ffc25 (worktree clean except .whisper notes handoff appends). Next rung: the pullback pair - strip families/pullback.rs projection/fiber bucket machinery + two sorts (same conversion the key round proved out), then size check/soundness_pullback unwinds to the pullback shape's concrete loop bounds. Also open: check_sortedness sort placement/sizing (300s wall); provocation script anchors predate the engine split and need re-anchoring before extending RED evidence to the collision harness.\nParked 2026-12-29T23:55Z (session close; claim kept — phase-1 arena + 4 PROVED harnesses are committed). State unchanged today: openspec add-kani-verification-lane 6/11, lease expired since 2026-11-24, no work this session (session delivered sibling spikes 25y/g8z instead). Safe to resume from: HEAD efd5a68, clean tree. Next action: task 3 provocation pass (scripts/provoke-kani-harnesses.sh), per openspec/changes/add-kani-verification-lane/tasks.md; note docs/kani-lane.md dispositions and the recorded wall (ledger 0004: propositional-reduction memory, not solve time). Session fork recorded in branch notes (#resume-spike-waves): this lane vs the H-P1 experiment vs the two opened spike implementation waves.\nreview remediation (SCOPE-002/PRE-007): kernel-wide port split into three chained children ( ->  -> ), each one session-sized; parent kept as epic marker, deferred off the ready surface. Lease reclaimed 2026-12-30 (was parked since 2026-11-24).\nreview remediation (SCOPE-002/PRE-007): kernel-wide port split into three chained children ( ->  -> ), each one session-sized; parent kept as epic marker, deferred off the ready surface. Lease reclaimed 2026-12-30 (was parked since 2026-11-24).\nreview remediation (SCOPE-002/PRE-007): kernel-wide port split into three chained children (catherine-2uf -> catherine-g0y -> catherine-9bx), each one session-sized; parent kept as epic marker, deferred off the ready surface. Lease reclaimed 2026-12-30 (was parked since 2026-11-24).",
+            "owner": "arltificial@proton.me",
+            "priority": 1,
+            "status": "deferred",
+            "title": "Kernel-side ident interning: usize/nid keys in the execution path for the Kani lane",
+            "updated_at": "2026-12-30T00:54:46Z"
+          },
+          {
+            "acceptance_criteria": "1) committed fixture pair (.ct.json, format 1.10) + integration test: agree emits >=1 witnessed disagreement naming the known mismatch. 2) with catherine-s3t landed: consistency_radius non-zero naming the near-match field. 3) fixture rationale names the hand-checked chain and the source rows. 4) touched files carry file-headers.",
+            "comment_count": 0,
+            "created_at": "2026-12-30T00:55:28Z",
+            "created_by": "arltificial",
+            "dependencies": [
+              {
+                "created_at": "2026-12-30T00:55:28Z",
+                "created_by": "arltificial",
+                "depends_on_id": "catherine-s3t",
+                "issue_id": "catherine-6j4",
+                "metadata": "{}",
+                "type": "blocks"
+              }
+            ],
+            "dependency_count": 1,
+            "dependent_count": 0,
+            "description": "License: DESIGN E5; P6 satisfied. The sheaf-software-survey meta census's smallest-executable-next-step, kernel-side slice (issue-review ALIGN-001): agree over a committed fixture pair encoding ONE CAA article's amendment chain (BO edition / CAA version / InfoLeg text as objects; amendment_operations-shaped rows as witnesses). Meta acceptance, kernel-slice: catches >=1 known disagreement, non-zero radius on a near-match field, generated vs observed distinguishable by query. The bogart/aleandro-side steps (amendment_operations rows, priority resolution layer) are their repos' work — anti-goal here. Negative control: without the completeness declaration or the near-match, the fixture stays silent (the corpus's exact-agreement under-report is the finding).",
+            "design": "TDD: red = the fixture pair's known disagreement reproduces as a witness + (with catherine-s3t landed) a non-zero radius; green = both surfaces report it; the fixture documents its hand-checked chain. Anti-goals: no new dependency, no serving-layer work, no resolution layer in the kernel (F7 stays consumer-side).",
+            "estimated_minutes": 90,
+            "id": "catherine-6j4",
+            "issue_type": "task",
+            "labels": [
+              "complexity:l",
+              "lane:afk"
+            ],
+            "metadata": {
+              "base_commit": "69a999ddc43906c906467cb6e87442eeeb5a821d",
+              "files": [
+                "crates/catherine-cli/tests/fixtures/",
+                "crates/catherine-cli/tests/"
+              ]
+            },
+            "owner": "arltificial@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "CAA amendment agreement fixture — corpus smallest-step slice (meta census §6)",
+            "updated_at": "2026-12-30T00:55:28Z"
+          },
+          {
+            "acceptance_criteria": "1) refuted constructible only through a declared-complete set, pinned by red-first tests. 2) stable/retractable basis markers derivable from the declaration the witness names. 3) cargo test (core authority suites) green; touched files carry file-headers.",
+            "comment_count": 0,
+            "created_at": "2026-12-30T00:55:28Z",
+            "created_by": "arltificial",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "License: DESIGN E5; P6 satisfied. Follow-up recorded in docs/design/declared-completeness-2026-12-29.md 'What stays out' (issue-review ALIGN-002): the claim-layer constructor that derives refuted ONLY through a declared-complete set (instance.completeness, format minor 10) — the quad design defers refuted to exactly this surface, and Gearon's stable/retractable derivation flags ride it (retractable = relies on absence, safe only over a declared-complete list). GATE: add-claim-status-quad must land ClaimStatus first (spec opened, 0/7 tasks) — refuted is deliberately unrepresentable until then; that invariant is the semantic point and stays pinned by the quad's red tests. Red test: refuted NOT constructible from silence or bare denial (the quad invariant, preserved); constructible exactly when a declared-complete counterpart contradicts.",
+            "design": "TDD: red = the no-completeness-no-refuted invariant test failing against a naive constructor; green = constructor reads model.completeness via the quad's ClaimStatus surface; refactor separate. Anti-goals: no Refuted arm without the quad landed, no completeness inference (declared only), no persistence.",
+            "estimated_minutes": 60,
+            "id": "catherine-r3i",
+            "issue_type": "task",
+            "labels": [
+              "complexity:m",
+              "lane:afk"
+            ],
+            "metadata": {
+              "base_commit": "69a999ddc43906c906467cb6e87442eeeb5a821d",
+              "files": [
+                "crates/catherine-core/src/rule_lens/authority.rs",
+                "crates/catherine-core/tests/"
+              ],
+              "gate": "blocked on openspec change add-claim-status-quad (not a bead; no declarable edge)"
+            },
+            "owner": "arltificial@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "refuted claim status over declared-complete sources (post-quad follow-up to catherine-02d)",
+            "updated_at": "2026-12-30T00:55:28Z"
+          },
+          {
+            "acceptance_criteria": "1) witness-soundness + disjointness + honesty harnesses proved. 2) full contract corpus byte-identical. 3) ledger/kani records the new lane verdict; just verify green end to end.",
+            "comment_count": 0,
+            "created_at": "2026-12-30T00:54:45Z",
+            "created_by": "arltificial",
+            "dependencies": [
+              {
+                "created_at": "2026-12-30T00:54:45Z",
+                "created_by": "arltificial",
+                "depends_on_id": "catherine-g0y",
+                "issue_id": "catherine-9bx",
+                "metadata": "{}",
+                "type": "blocks"
+              }
+            ],
+            "dependency_count": 1,
+            "dependent_count": 0,
+            "description": "Split of catherine-6g2, third of three. Closes the lane: witness-soundness harness on real Rust (mirrors the Lean twin's theorem on the shipped artifact) + taxonomy-disjointness and search-honesty invariants over the interned core; the 259-test contract corpus + fixtures/parity run byte-identical as the final gate. Ledger: record the lane outcome in ledger/kani (supersedes the 0001 HOLD verdict). License: DESIGN E5 (verification layer); P6 satisfied.",
+            "design": "TDD: soundness red gate = the witness-soundness harness failing against the pre-interning baseline; green = proved. Anti-goal: no new theorem territory beyond the Lean twin's mirror.",
+            "estimated_minutes": 60,
+            "id": "catherine-9bx",
+            "issue_type": "task",
+            "labels": [
+              "complexity:m",
+              "kani",
+              "kernel",
+              "lane:afk"
+            ],
+            "metadata": {
+              "base_commit": "69a999ddc43906c906467cb6e87442eeeb5a821d",
+              "files": [
+                "crates/catherine-kani/src/",
+                "crates/catherine-ledger/src/",
+                "ledger/"
+              ]
+            },
+            "owner": "arltificial@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "kani witness soundness + byte-identical closure over the interned core (6g2 unblock 3/3)",
+            "updated_at": "2026-12-30T00:54:45Z"
+          },
+          {
+            "acceptance_criteria": "1) equation-family Kani harness reaches proved/resolved-counterexample under the 8 GB/300s lane budget. 2) contract test corpus + parity fixtures byte-identical (cargo test -p catherine-core -p catherine-cli). 3) touched files carry file-headers.",
+            "comment_count": 0,
+            "created_at": "2026-12-30T00:54:44Z",
+            "created_by": "arltificial",
+            "dependency_count": 0,
+            "dependent_count": 1,
+            "description": "Split of catherine-6g2 (kernel-wide port exceeds one session; epic parent kept as marker). Recorded revisit trigger: docs/kani-lane.md dispositions — Kani 0.68 String-keyed BTreeMap memcmp dominates symex; ledger/kani/0001 HOLD, all 11 harnesses undetermined at 8 GB/300s. This slice: intern idents kernel-side (usize/nid keys in the execution path, Ident only at the API edge) covering TypedInstance::build classification + compose + ONE harness family (equation family) green under just verify; compile schema+instance to nids once at entry (concrete-key work), render findings back to Ident witnesses at exit. Public check() output stays byte-identical (contract tests + fixtures/parity pin it). License: DESIGN E2 (small typed-instance core) + E8 (parity-gated extraction); P6 satisfied. Red: scripts/provoke-kani-harnesses.sh captures one deterministic reproduction for the equation family under the 8 GB budget.",
+            "design": "TDD: red = the equation-family harness repro (deterministic, budgeted); green = harness proved or resolved counterexample per Decision 5; refactor separate. Anti-goals: no solver runtime, no serde JSON on the symbolic path, no behavioral change to findings.",
+            "estimated_minutes": 90,
+            "id": "catherine-2uf",
+            "issue_type": "task",
+            "labels": [
+              "complexity:l",
+              "kani",
+              "kernel",
+              "lane:afk"
+            ],
+            "metadata": {
+              "base_commit": "69a999ddc43906c906467cb6e87442eeeb5a821d",
+              "files": [
+                "crates/catherine-engine/src/",
+                "crates/catherine-core/src/instance.rs",
+                "crates/catherine-core/src/composition.rs"
+              ]
+            },
+            "owner": "arltificial@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "interned kernel core: usize/nid execution path + first Kani harness family green (6g2 unblock 1/3)",
+            "updated_at": "2026-12-30T00:54:44Z"
+          },
+          {
+            "acceptance_criteria": "1) keys/coproduct/pullback harnesses each proved or resolved-counterexample under the lane budget. 2) contract corpus + parity byte-identical. 3) touched files carry file-headers.",
+            "comment_count": 0,
+            "created_at": "2026-12-30T00:54:44Z",
+            "created_by": "arltificial",
+            "dependencies": [
+              {
+                "created_at": "2026-12-30T00:54:44Z",
+                "created_by": "arltificial",
+                "depends_on_id": "catherine-2uf",
+                "issue_id": "catherine-g0y",
+                "metadata": "{}",
+                "type": "blocks"
+              }
+            ],
+            "dependency_count": 1,
+            "dependent_count": 1,
+            "description": "Split of catherine-6g2, second of three. Extends the interned execution path (child 1) across the key, coproduct, and pullback harness families: same discipline — nids on the symbolic path, Ident witnesses at exit, byte-identical public output. Red per family: scripts/provoke-kani-harnesses.sh captures the deterministic repro; green: proved or resolved counterexample per Decision 5, under the 8 GB/300s budget. License: DESIGN E2 + E8; P6 satisfied.",
+            "design": "TDD per family: one red repro + green proof + refactor, families land in dependency order (equation -> keys -> coproduct -> pullback). Anti-goals: no new harness granularity beyond the recorded roster; no budget loosening.",
+            "estimated_minutes": 90,
+            "id": "catherine-g0y",
+            "issue_type": "task",
+            "labels": [
+              "complexity:l",
+              "kani",
+              "kernel",
+              "lane:afk"
+            ],
+            "metadata": {
+              "base_commit": "69a999ddc43906c906467cb6e87442eeeb5a821d",
+              "files": [
+                "crates/catherine-engine/src/",
+                "crates/catherine-core/src/",
+                "crates/catherine-kani/src/"
+              ]
+            },
+            "owner": "arltificial@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "interned kernel core: remaining Kani harness families on nids (6g2 unblock 2/3)",
+            "updated_at": "2026-12-30T00:54:44Z"
+          },
+          {
+            "comment_count": 1,
+            "created_at": "2026-11-18T20:17:19Z",
+            "created_by": "arltificial",
+            "defer_until": "2027-01-29T00:52:59Z",
+            "dependencies": [
+              {
+                "created_at": "2026-12-30T00:52:59Z",
+                "created_by": "arltificial",
+                "depends_on_id": "catherine-6g2",
+                "issue_id": "catherine-xdi",
+                "metadata": "{}",
+                "type": "blocks"
+              }
+            ],
+            "dependency_count": 1,
+            "dependent_count": 0,
+            "description": "Meta-level verification of the shipped Rust (crates/catherine-core, crates/catherine-analysis) with Kani model checking: panic/overflow-freedom over bounded adversarial model documents, witness soundness on real Rust (mirrors Lean twin's theorem on the actual artifact), taxonomy disjointness, search honesty invariants. New 'just verify' lane outside 'just ci' (Lean-gate precedent). Not a runtime engine (anti_goal: no solver). Evidence note: Kani harnesses use typed domain values via kani::any(), not serde JSON strings (path explosion).",
+            "id": "catherine-xdi",
+            "issue_type": "task",
+            "owner": "arltificial@proton.me",
+            "priority": 2,
+            "status": "deferred",
+            "title": "Add a Kani bounded-verification lane for the Rust kernel",
+            "updated_at": "2026-12-30T00:52:59Z"
+          },
+          {
+            "acceptance_criteria": "routing decision note committed; at least one artifact migrated or explicitly declared stay-with-reason",
+            "comment_count": 0,
+            "created_at": "2026-12-11T17:56:15Z",
+            "created_by": "arltificial",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Routing question from the 2026-12-11 corpus investigation (unverified placement).\n\nak/matadero has EVALUATOR.md, evidence/, inputs/, dont/espectacular/openspec wiring and a probe/kata ledger in catherine-ledger. Determine: should baseline-armed domain probes, corpus eval lanes and falsification fixtures from catherine P-phases live as matadero evidence artifacts, stay in catherine ledger/, or split (harness in matadero, verdicts in catherine)?\n\nProduce: one-page routing decision with examples moved/stayed.",
+            "estimated_minutes": 30,
+            "id": "catherine-5i1",
+            "issue_type": "task",
+            "labels": [
+              "complexity:s",
+              "lane:hitl"
+            ],
+            "metadata": {
+              "base_commit": "7e9c45052576a7c12ad58d5f6914ec56e22e2827",
+              "files": [
+                ".wai/projects/catherine/research/"
+              ]
+            },
+            "owner": "arltificial@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "Investigate: ak/matadero (arm-c-categorical) as home for catherine-eval harness artifacts",
+            "updated_at": "2026-12-11T19:16:44Z"
+          }
+        ]
+      },
+      {
+        "name": "git",
+        "observed_at": "2026-12-30T13:54:27.434237300+00:00",
+        "staleness": "fresh",
+        "payload": {
+          "ahead": 24,
+          "behind": 0,
+          "branch": "main",
+          "dirty_files": 25,
+          "upstream_detail": null
+        }
+      },
+      {
+        "name": "openspec",
+        "observed_at": "2026-12-30T13:54:27.595096642+00:00",
+        "staleness": "fresh",
+        "payload": {
+          "active_changes": 7,
+          "changes": [
+            {
+              "completedTasks": 7,
+              "lastModified": "2026-12-30T00:32:39.933Z",
+              "name": "add-declared-completeness",
+              "status": "complete",
+              "totalTasks": 7
+            },
+            {
+              "completedTasks": 0,
+              "lastModified": "2026-12-29T23:32:24.889Z",
+              "name": "add-claim-status-quad",
+              "status": "in-progress",
+              "totalTasks": 7
+            },
+            {
+              "completedTasks": 0,
+              "lastModified": "2026-12-29T23:32:24.882Z",
+              "name": "add-sql-check-emitter",
+              "status": "in-progress",
+              "totalTasks": 10
+            },
+            {
+              "completedTasks": 15,
+              "lastModified": "2026-12-01T20:15:09.498Z",
+              "name": "add-diagram-surface",
+              "status": "complete",
+              "totalTasks": 15
+            },
+            {
+              "completedTasks": 0,
+              "lastModified": "2026-11-28T02:46:16.369Z",
+              "name": "add-identity-arrows",
+              "status": "in-progress",
+              "totalTasks": 18
+            },
+            {
+              "completedTasks": 0,
+              "lastModified": "2026-11-24T22:06:20.429Z",
+              "name": "add-execution-scope",
+              "status": "in-progress",
+              "totalTasks": 8
+            },
+            {
+              "completedTasks": 6,
+              "lastModified": "2026-11-20T02:03:45.236Z",
+              "name": "add-kani-verification-lane",
+              "status": "in-progress",
+              "totalTasks": 11
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
