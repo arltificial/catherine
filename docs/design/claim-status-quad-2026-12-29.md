@@ -112,9 +112,9 @@ never counts as a negative.
 The quad is an expressibility claim about catherine, and one
 dispositions row is its flip target: **`vacuous-clean-instances`**
 (docs/ref/expressibility-dispositions.md, `gap`). Its limitation — a
-zero-row instance checks clean with no warning; an equation evaluated
-over zero rows is never evaluated — is exactly the t2/t3 rule that *no
-comparison may look like success*: untested must be visible. The landed
+zero-row instance checks clean with no warning; an equation evaluated over zero rows is never evaluated (`vacuous-clean-instances`) —
+is exactly the t2/t3 rule that *no comparison may look like success*:
+untested must be visible. The landed
 execution-scope floor already counts the vacuity
 (`data.scope.equations_over_zero_rows`) but reports it as payload, not
 as a diagnostic, so the row's case still observes clean silence at HEAD
