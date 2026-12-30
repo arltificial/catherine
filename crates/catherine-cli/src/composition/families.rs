@@ -190,7 +190,7 @@ fn pullbacks_entity<'a>(
 }
 
 /// One equation's domain object, via its lhs path's first arrow.
-fn equation_entity<'a>(schema: &'a Schema, index: usize) -> Option<&'a Ident> {
+fn equation_entity(schema: &Schema, index: usize) -> Option<&Ident> {
     let equation = schema.equations.get(index)?;
     let first = equation.lhs.0.first()?;
     Some(&schema.arrows.get(first)?.src)

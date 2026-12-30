@@ -48,7 +48,7 @@
 mod common;
 
 use common::{code, parse_json, run, stdout};
-use serde_json::{json, Value};
+use serde_json::json;
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 

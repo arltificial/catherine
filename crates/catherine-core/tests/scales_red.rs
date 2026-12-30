@@ -11,7 +11,7 @@
 //! shared helper (lint gate).
 
 use catherine_core::canonical::canonical_bytes;
-use catherine_core::error::{ErrorCode, ParseError};
+use catherine_core::error::ParseError;
 use catherine_core::model::Ident;
 use catherine_core::parse::parse;
 

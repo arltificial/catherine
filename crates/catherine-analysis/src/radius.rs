@@ -224,7 +224,7 @@ fn report_from(per_field: &BTreeMap<Ident, f64>, compared: usize) -> RadiusRepor
     } else if sup > 0.0 {
         let max_field = per_field
             .iter()
-            .max_by(|(_, x), (_, y)| x.total_cmp(*y))
+            .max_by(|(_, x), (_, y)| x.total_cmp(y))
             .map(|(arrow, _)| arrow.clone());
         (Some(sup), max_field)
     } else {
